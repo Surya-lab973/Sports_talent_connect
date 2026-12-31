@@ -4,8 +4,8 @@ import { asyncHandler } from '../lib/http.js';
 import { objectIdSchema } from '../lib/schemas.js';
 import { serializeAthlete } from '../lib/serializers.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { AthleteProfile, type IAthleteProfile } from '../models/AthleteProfile.js';
-import { CoachList, MAX_COMPARE_ATHLETES } from '../models/CoachList.js';
+import { Athlete, type IAthlete } from '../models/Athlete.js';
+import { MAX_COMPARE_ATHLETES, Shortlist } from '../models/Shortlist.js';
 
 export const coachListRouter = Router();
 
@@ -17,15 +17,15 @@ async function getHydratedList(coachId: string): Promise<{
   shortlistIds: string[];
   compareIds: string[];
 }> {
-  const list = await CoachList.findOne({ coachId })
-    .populate<{ shortlist: IAthleteProfile[] }>('shortlist')
-    .populate<{ compare: IAthleteProfile[] }>('compare');
+  const list = await Shortlist.findOne({ coachId })
+    .populate<{ athletes: IAthlete[] }>('athletes')
+    .populate<{ compare: IAthlete[] }>('compare');
 
-  const shortlistAthletes = (list?.shortlist ?? []).filter(
-    (item): item is IAthleteProfile => item !== null && typeof item === 'object' && '_id' in item
+  const shortlistAthletes = (list?.athletes ?? []).filter(
+    (item): item is IAthlete => item !== null && typeof item === 'object' && '_id' in item
   );
   const compareAthletes = (list?.compare ?? []).filter(
-    (item): item is IAthleteProfile => item !== null && typeof item === 'object' && '_id' in item
+    (item): item is IAthlete => item !== null && typeof item === 'object' && '_id' in item
   );
 
   return {
@@ -58,14 +58,14 @@ coachListRouter.post(
     }
 
     const athleteId = objectIdSchema.parse(req.params.athleteId);
-    const exists = await AthleteProfile.exists({ _id: athleteId });
+    const exists = await Athlete.exists({ _id: athleteId });
     if (!exists) {
       throw new HttpError(404, 'Athlete not found', 'NOT_FOUND');
     }
 
-    await CoachList.findOneAndUpdate(
+    await Shortlist.findOneAndUpdate(
       { coachId: authUser.id },
-      { $addToSet: { shortlist: athleteId } },
+      { $addToSet: { athletes: athleteId } },
       { upsert: true, new: true }
     );
 
@@ -84,9 +84,9 @@ coachListRouter.delete(
 
     const athleteId = objectIdSchema.parse(req.params.athleteId);
 
-    await CoachList.findOneAndUpdate(
+    await Shortlist.findOneAndUpdate(
       { coachId: authUser.id },
-      { $pull: { shortlist: athleteId } },
+      { $pull: { athletes: athleteId } },
       { new: true }
     );
 
@@ -103,9 +103,9 @@ coachListRouter.delete(
       throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
     }
 
-    await CoachList.findOneAndUpdate(
+    await Shortlist.findOneAndUpdate(
       { coachId: authUser.id },
-      { $set: { shortlist: [] } },
+      { $set: { athletes: [] } },
       { new: true }
     );
 
@@ -123,12 +123,12 @@ coachListRouter.post(
     }
 
     const athleteId = objectIdSchema.parse(req.params.athleteId);
-    const exists = await AthleteProfile.exists({ _id: athleteId });
+    const exists = await Athlete.exists({ _id: athleteId });
     if (!exists) {
       throw new HttpError(404, 'Athlete not found', 'NOT_FOUND');
     }
 
-    const current = await CoachList.findOne({ coachId: authUser.id });
+    const current = await Shortlist.findOne({ coachId: authUser.id });
     const alreadyAdded = current?.compare.some((id) => id.toString() === athleteId) ?? false;
 
     if (!alreadyAdded && (current?.compare.length ?? 0) >= MAX_COMPARE_ATHLETES) {
@@ -139,7 +139,7 @@ coachListRouter.post(
       );
     }
 
-    await CoachList.findOneAndUpdate(
+    await Shortlist.findOneAndUpdate(
       { coachId: authUser.id },
       { $addToSet: { compare: athleteId } },
       { upsert: true, new: true }
@@ -160,7 +160,7 @@ coachListRouter.delete(
 
     const athleteId = objectIdSchema.parse(req.params.athleteId);
 
-    await CoachList.findOneAndUpdate(
+    await Shortlist.findOneAndUpdate(
       { coachId: authUser.id },
       { $pull: { compare: athleteId } },
       { new: true }
@@ -179,7 +179,7 @@ coachListRouter.delete(
       throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
     }
 
-    await CoachList.findOneAndUpdate(
+    await Shortlist.findOneAndUpdate(
       { coachId: authUser.id },
       { $set: { compare: [] } },
       { new: true }

@@ -1,12 +1,26 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { apiRateLimiter } from './middleware/rateLimit.js';
 import { athleteRouter } from './routes/athleteRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { coachListRouter } from './routes/coachListRoutes.js';
+
+function getDatabaseStatus(): 'connected' | 'connecting' | 'disconnecting' | 'disconnected' {
+  switch (mongoose.connection.readyState) {
+    case 1:
+      return 'connected';
+    case 2:
+      return 'connecting';
+    case 3:
+      return 'disconnecting';
+    default:
+      return 'disconnected';
+  }
+}
 
 export function createApp(): express.Express {
   const app = express();
@@ -24,7 +38,13 @@ export function createApp(): express.Express {
   app.use('/api', apiRateLimiter);
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok' });
+    const database = getDatabaseStatus();
+    const ok = database === 'connected';
+    res.status(ok ? 200 : 503).json({
+      status: ok ? 'ok' : 'degraded',
+      database,
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.use('/api/auth', authRouter);

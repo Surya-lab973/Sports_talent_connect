@@ -1,4 +1,5 @@
-import type { IAthleteProfile, Sport } from '../models/AthleteProfile.js';
+import { getPrimaryMetricSummary, type MetricDirection, type Sport } from '../config/sports.js';
+import type { IAthlete } from '../models/Athlete.js';
 import type { IUser } from '../models/User.js';
 import type { UserRole } from '../types/express.js';
 
@@ -11,7 +12,8 @@ export interface UserDTO {
 
 export interface AthleteDTO {
   id: string;
-  userId: string;
+  userId: string | null;
+  slug: string;
   displayName: string;
   sport: Sport;
   position: string;
@@ -24,9 +26,11 @@ export interface AthleteDTO {
   agilityScore: number;
   enduranceScore: number;
   tacticalScore: number;
+  metrics: Record<string, number>;
   primaryStatLabel: string;
   primaryStatValue: number;
   primaryStatUnit: string;
+  primaryStatDirection: MetricDirection;
   bio: string;
   strengths: string[];
   updatedAt: string;
@@ -41,10 +45,18 @@ export function serializeUser(user: IUser): UserDTO {
   };
 }
 
-export function serializeAthlete(athlete: IAthleteProfile): AthleteDTO {
+export function serializeAthlete(athlete: IAthlete): AthleteDTO {
+  const metricsObj: Record<string, number> =
+    athlete.metrics instanceof Map
+      ? Object.fromEntries(athlete.metrics.entries())
+      : { ...(athlete.metrics as unknown as Record<string, number>) };
+
+  const primary = getPrimaryMetricSummary(athlete.sport, metricsObj);
+
   return {
     id: athlete._id.toString(),
-    userId: athlete.userId.toString(),
+    userId: athlete.userId ? athlete.userId.toString() : null,
+    slug: athlete.slug,
     displayName: athlete.displayName,
     sport: athlete.sport,
     position: athlete.position,
@@ -57,9 +69,11 @@ export function serializeAthlete(athlete: IAthleteProfile): AthleteDTO {
     agilityScore: athlete.agilityScore,
     enduranceScore: athlete.enduranceScore,
     tacticalScore: athlete.tacticalScore,
-    primaryStatLabel: athlete.primaryStatLabel,
-    primaryStatValue: athlete.primaryStatValue,
-    primaryStatUnit: athlete.primaryStatUnit,
+    metrics: metricsObj,
+    primaryStatLabel: primary.label,
+    primaryStatValue: primary.value,
+    primaryStatUnit: primary.unit,
+    primaryStatDirection: primary.direction,
     bio: athlete.bio,
     strengths: athlete.strengths,
     updatedAt: athlete.updatedAt.toISOString(),

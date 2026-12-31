@@ -1,7 +1,8 @@
 export type UserRole = 'athlete' | 'coach';
 
-export const SPORTS = ['Basketball', 'Soccer', 'Track & Field', 'Swimming'] as const;
+export const SPORTS = ['Football', 'Cricket', 'Athletics', 'Basketball', 'Badminton'] as const;
 export type Sport = (typeof SPORTS)[number];
+export type MetricDirection = 'higher' | 'lower';
 
 export const MAX_COMPARE_ATHLETES = 4;
 
@@ -14,7 +15,8 @@ export interface User {
 
 export interface Athlete {
   id: string;
-  userId: string;
+  userId: string | null;
+  slug: string;
   displayName: string;
   sport: Sport;
   position: string;
@@ -27,9 +29,11 @@ export interface Athlete {
   agilityScore: number;
   enduranceScore: number;
   tacticalScore: number;
+  metrics: Record<string, number>;
   primaryStatLabel: string;
   primaryStatValue: number;
   primaryStatUnit: string;
+  primaryStatDirection: MetricDirection;
   bio: string;
   strengths: string[];
   updatedAt: string;
@@ -48,9 +52,7 @@ export interface AthleteProfileInput {
   agilityScore: number;
   enduranceScore: number;
   tacticalScore: number;
-  primaryStatLabel: string;
-  primaryStatValue: number;
-  primaryStatUnit: string;
+  metrics: Record<string, number>;
   bio: string;
   strengths: string[];
 }

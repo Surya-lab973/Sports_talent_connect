@@ -9,7 +9,7 @@ import {
 } from '../lib/schemas.js';
 import { serializeAthlete } from '../lib/serializers.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { AthleteProfile } from '../models/AthleteProfile.js';
+import { Athlete } from '../models/Athlete.js';
 
 export const athleteRouter = Router();
 
@@ -55,13 +55,10 @@ athleteRouter.get(
     const skip = (query.page - 1) * query.limit;
 
     const [athletes, total, positions, years] = await Promise.all([
-      AthleteProfile.find(filter)
-        .sort(sortMap[query.sort])
-        .skip(skip)
-        .limit(query.limit),
-      AthleteProfile.countDocuments(filter),
-      AthleteProfile.distinct('position', query.sport ? { sport: query.sport } : {}),
-      AthleteProfile.distinct('graduationYear'),
+      Athlete.find(filter).sort(sortMap[query.sort]).skip(skip).limit(query.limit),
+      Athlete.countDocuments(filter),
+      Athlete.distinct('position', query.sport ? { sport: query.sport } : {}),
+      Athlete.distinct('graduationYear'),
     ]);
 
     res.status(200).json({
@@ -90,7 +87,7 @@ athleteRouter.get(
       throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
     }
 
-    const profile = await AthleteProfile.findOne({ userId: authUser.id });
+    const profile = await Athlete.findOne({ userId: authUser.id });
     res.status(200).json({
       athlete: profile ? serializeAthlete(profile) : null,
     });
@@ -108,9 +105,15 @@ athleteRouter.put(
     }
 
     const input = athleteProfileInputSchema.parse(req.body);
-    const cleanedStrengths = Array.from(new Set(input.strengths.map((s) => s.trim()).filter(Boolean)));
+    const cleanedStrengths = Array.from(
+      new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
+    );
+    const slugBase = input.displayName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
 
-    const profile = await AthleteProfile.findOneAndUpdate(
+    const profile = await Athlete.findOneAndUpdate(
       { userId: authUser.id },
       {
         $set: {
@@ -126,14 +129,13 @@ athleteRouter.put(
           agilityScore: input.agilityScore,
           enduranceScore: input.enduranceScore,
           tacticalScore: input.tacticalScore,
-          primaryStatLabel: input.primaryStatLabel,
-          primaryStatValue: input.primaryStatValue,
-          primaryStatUnit: input.primaryStatUnit,
+          metrics: input.metrics,
           bio: input.bio,
           strengths: cleanedStrengths,
         },
         $setOnInsert: {
           userId: authUser.id,
+          slug: `${slugBase || 'athlete'}-${authUser.id.slice(-6)}`,
         },
       },
       { new: true, upsert: true, runValidators: true }
@@ -153,13 +155,13 @@ athleteRouter.get(
     }
 
     const athleteId = objectIdSchema.parse(req.params.id);
-    const athlete = await AthleteProfile.findById(athleteId);
+    const athlete = await Athlete.findById(athleteId);
 
     if (!athlete) {
       throw new HttpError(404, 'Athlete profile not found', 'NOT_FOUND');
     }
 
-    if (authUser.role === 'athlete' && athlete.userId.toString() !== authUser.id) {
+    if (authUser.role === 'athlete' && athlete.userId?.toString() !== authUser.id) {
       throw new HttpError(403, 'Athletes can only view their own profile', 'FORBIDDEN');
     }
 

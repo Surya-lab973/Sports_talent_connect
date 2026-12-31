@@ -8,6 +8,11 @@ interface MongoDuplicateError {
   code?: number;
 }
 
+interface JsonSyntaxError extends SyntaxError {
+  status?: number;
+  body?: unknown;
+}
+
 export function notFoundHandler(_req: Request, res: Response): void {
   res.status(404).json({ error: 'Route not found', code: 'NOT_FOUND' });
 }
@@ -38,10 +43,31 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof mongoose.Error.ValidationError) {
+    res.status(400).json({
+      error: 'Validation failed',
+      code: 'VALIDATION_ERROR',
+      details: Object.values(err.errors).map((issue) => ({
+        field: issue.path,
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
   if (err instanceof mongoose.Error.CastError) {
     res.status(400).json({
       error: 'Invalid identifier format',
       code: 'INVALID_ID',
+    });
+    return;
+  }
+
+  const maybeSyntax = err as JsonSyntaxError;
+  if (err instanceof SyntaxError && maybeSyntax.status === 400 && 'body' in maybeSyntax) {
+    res.status(400).json({
+      error: 'Malformed JSON request body',
+      code: 'INVALID_JSON',
     });
     return;
   }

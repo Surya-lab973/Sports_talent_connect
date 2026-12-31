@@ -6,7 +6,7 @@ import { loginSchema, registerSchema } from '../lib/schemas.js';
 import { serializeAthlete, serializeUser } from '../lib/serializers.js';
 import { requireAuth, signAuthToken } from '../middleware/auth.js';
 import { authRateLimiter } from '../middleware/rateLimit.js';
-import { AthleteProfile } from '../models/AthleteProfile.js';
+import { Athlete } from '../models/Athlete.js';
 import { User } from '../models/User.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -77,7 +77,7 @@ authRouter.get(
     }
 
     const profile =
-      user.role === 'athlete' ? await AthleteProfile.findOne({ userId: user._id }) : null;
+      user.role === 'athlete' ? await Athlete.findOne({ userId: user._id }) : null;
 
     res.status(200).json({
       user: serializeUser(user),

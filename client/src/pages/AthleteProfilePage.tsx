@@ -20,9 +20,7 @@ function createInitialForm(displayName: string, profile: Athlete | null): Athlet
       agilityScore: profile.agilityScore,
       enduranceScore: profile.enduranceScore,
       tacticalScore: profile.tacticalScore,
-      primaryStatLabel: profile.primaryStatLabel,
-      primaryStatValue: profile.primaryStatValue,
-      primaryStatUnit: profile.primaryStatUnit,
+      metrics: profile.metrics,
       bio: profile.bio,
       strengths: profile.strengths,
     };
@@ -30,8 +28,8 @@ function createInitialForm(displayName: string, profile: Athlete | null): Athlet
 
   return {
     displayName,
-    sport: 'Basketball',
-    position: '',
+    sport: 'Football',
+    position: 'Midfielder',
     region: '',
     graduationYear: 2027,
     heightCm: 178,
@@ -41,9 +39,7 @@ function createInitialForm(displayName: string, profile: Athlete | null): Athlet
     agilityScore: 80,
     enduranceScore: 80,
     tacticalScore: 80,
-    primaryStatLabel: 'Points / Game',
-    primaryStatValue: 0,
-    primaryStatUnit: 'ppg',
+    metrics: {},
     bio: '',
     strengths: [],
   };
@@ -122,8 +118,7 @@ export function AthleteProfilePage() {
       | 'speedScore'
       | 'agilityScore'
       | 'enduranceScore'
-      | 'tacticalScore'
-      | 'primaryStatValue',
+      | 'tacticalScore',
     value: string
   ): void {
     setForm((prev) => ({ ...prev, [field]: Number(value) }));
@@ -334,54 +329,6 @@ export function AthleteProfilePage() {
             ))}
           </div>
         </fieldset>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label htmlFor="profile-stat-label" className="block text-sm font-medium text-slate-800">
-              Signature stat label
-            </label>
-            <input
-              id="profile-stat-label"
-              required
-              maxLength={30}
-              value={form.primaryStatLabel}
-              onChange={(e) => setForm((p) => ({ ...p, primaryStatLabel: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="profile-stat-value" className="block text-sm font-medium text-slate-800">
-              Value
-            </label>
-            <input
-              id="profile-stat-value"
-              type="number"
-              step="any"
-              required
-              min={0}
-              max={9999}
-              value={form.primaryStatValue}
-              onChange={(e) => updateNumber('primaryStatValue', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="profile-stat-unit" className="block text-sm font-medium text-slate-800">
-              Unit
-            </label>
-            <input
-              id="profile-stat-unit"
-              required
-              maxLength={20}
-              placeholder="e.g. ppg, %, s"
-              value={form.primaryStatUnit}
-              onChange={(e) => setForm((p) => ({ ...p, primaryStatUnit: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
-            />
-          </div>
-        </div>
 
         <div>
           <label htmlFor="profile-bio" className="block text-sm font-medium text-slate-800">
