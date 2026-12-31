@@ -17,14 +17,17 @@ interface CoachContextValue {
   compare: Athlete[];
   shortlistIds: Set<string>;
   compareIds: Set<string>;
+  shortlistNotes: Record<string, string>;
   loading: boolean;
   mutatingId: string | null;
+  savingNoteId: string | null;
   error: string | null;
   notice: string | null;
   clearNotice: () => void;
   reload: () => Promise<void>;
   toggleShortlist: (athlete: Athlete) => Promise<void>;
   toggleCompare: (athlete: Athlete) => Promise<void>;
+  saveShortlistNote: (athlete: Athlete, note: string) => Promise<boolean>;
   clearShortlist: () => Promise<void>;
   clearCompare: () => Promise<void>;
 }
@@ -37,8 +40,10 @@ export function CoachProvider({ children }: { children: ReactNode }) {
 
   const [shortlist, setShortlist] = useState<Athlete[]>([]);
   const [compare, setCompare] = useState<Athlete[]>([]);
+  const [shortlistNotes, setShortlistNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState<boolean>(false);
   const [mutatingId, setMutatingId] = useState<string | null>(null);
+  const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
@@ -65,12 +70,16 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   const applyLists = useCallback((data: CoachListsResponse) => {
     setShortlist(data.shortlist);
     setCompare(data.compare);
+    if (data.shortlistNotes) {
+      setShortlistNotes(data.shortlistNotes);
+    }
   }, []);
 
   const reload = useCallback(async () => {
     if (!isCoach) {
       setShortlist([]);
       setCompare([]);
+      setShortlistNotes({});
       setError(null);
       setLoading(false);
       return;
@@ -151,6 +160,27 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     [compareIds, applyLists, showNotice]
   );
 
+  const saveShortlistNote = useCallback(
+    async (athlete: Athlete, note: string): Promise<boolean> => {
+      setSavingNoteId(athlete.id);
+      setError(null);
+      try {
+        const res = await api.updateShortlistNote(athlete.id, note);
+        setShortlistNotes((prev) => ({ ...prev, [athlete.id]: res.item.note }));
+        showNotice(`Saved note for ${athlete.displayName}.`);
+        return true;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Could not save note';
+        setError(message);
+        showNotice(message);
+        return false;
+      } finally {
+        setSavingNoteId(null);
+      }
+    },
+    [showNotice]
+  );
+
   const clearShortlist = useCallback(async () => {
     setMutatingId('shortlist-clear');
     setError(null);
@@ -187,14 +217,17 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       compare,
       shortlistIds,
       compareIds,
+      shortlistNotes,
       loading,
       mutatingId,
+      savingNoteId,
       error,
       notice,
       clearNotice,
       reload,
       toggleShortlist,
       toggleCompare,
+      saveShortlistNote,
       clearShortlist,
       clearCompare,
     }),
@@ -203,14 +236,17 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       compare,
       shortlistIds,
       compareIds,
+      shortlistNotes,
       loading,
       mutatingId,
+      savingNoteId,
       error,
       notice,
       clearNotice,
       reload,
       toggleShortlist,
       toggleCompare,
+      saveShortlistNote,
       clearShortlist,
       clearCompare,
     ]

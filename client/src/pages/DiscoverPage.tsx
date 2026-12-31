@@ -217,7 +217,7 @@ export function DiscoverPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Athlete directory</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Search, combine filters, set sport-specific benchmarks, and compare up to{' '}
+            Search, combine filters, set sport-specific benchmarks, and compare 2–
             {MAX_COMPARE_ATHLETES} athletes side by side.
           </p>
         </div>

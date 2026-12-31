@@ -8,7 +8,8 @@ export type AgeGroup = (typeof AGE_GROUPS)[number];
 
 export type MetricDirection = 'higher' | 'lower';
 
-export const MAX_COMPARE_ATHLETES = 4;
+export const MAX_COMPARE_ATHLETES = 3;
+export const MAX_NOTE_LENGTH = 500;
 
 export interface SportMetricConfig {
   key: string;
@@ -126,11 +127,22 @@ export interface AthleteListResponse {
   };
 }
 
+export interface ShortlistItem {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  note: string;
+  athlete: Athlete;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CoachListsResponse {
   shortlist: Athlete[];
   compare: Athlete[];
   shortlistIds: string[];
   compareIds: string[];
+  shortlistNotes?: Record<string, string>;
 }
 
 export interface AuthResponse {

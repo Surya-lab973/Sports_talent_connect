@@ -1,11 +1,27 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CompareTable } from '../components/CompareTable';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useCoach } from '../context/CoachContext';
-import { MAX_COMPARE_ATHLETES } from '../types';
+import { api } from '../lib/api';
+import { MAX_COMPARE_ATHLETES, type SportsConfigResponse } from '../types';
 
 export function ComparePage() {
   const { compare, loading, mutatingId, error, reload, toggleCompare, clearCompare } = useCoach();
+  const [sportsConfig, setSportsConfig] = useState<SportsConfigResponse | null>(null);
+
+  useEffect(() => {
+    void api
+      .getSports()
+      .then((res) => setSportsConfig(res))
+      .catch(() => setSportsConfig(null));
+  }, []);
+
+  const uniqueSports = new Set(compare.map((athlete) => athlete.sport));
+  const isMixedSports = uniqueSports.size > 1;
+  const firstSport = compare[0]?.sport;
+  const sameSportConfig =
+    !isMixedSports && firstSport && sportsConfig ? sportsConfig.configs[firstSport] : null;
 
   return (
     <div className="space-y-5">
@@ -13,7 +29,7 @@ export function ComparePage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Compare athletes</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Side-by-side breakdown for up to {MAX_COMPARE_ATHLETES} athletes. Top scores are
+            Side-by-side comparison for 2–{MAX_COMPARE_ATHLETES} athletes with the best metric
             highlighted.
           </p>
         </div>
@@ -41,7 +57,7 @@ export function ComparePage() {
       ) : compare.length === 0 ? (
         <EmptyState
           title="No athletes selected to compare"
-          description="Select the Compare button on up to four athletes from Discover or your Shortlist."
+          description={`Select Compare on 2–${MAX_COMPARE_ATHLETES} athletes from Discover or your Shortlist.`}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Link
@@ -63,7 +79,7 @@ export function ComparePage() {
         <div className="space-y-3">
           {compare.length === 1 ? (
             <p className="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-sm text-sky-900">
-              Add at least one more athlete from{' '}
+              Select 1–2 more athletes from{' '}
               <Link to="/discover" className="font-semibold underline">
                 Discover
               </Link>{' '}
@@ -71,14 +87,27 @@ export function ComparePage() {
               <Link to="/shortlist" className="font-semibold underline">
                 Shortlist
               </Link>{' '}
-              to highlight top metrics side by side.
+              to compare side by side and highlight the best metrics.
             </p>
           ) : null}
+
+          {isMixedSports ? (
+            <p
+              role="note"
+              className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm text-amber-900"
+            >
+              Selected athletes play different sports ({Array.from(uniqueSports).join(', ')}), so
+              only common fields are shown.
+            </p>
+          ) : null}
+
           <CompareTable
             athletes={compare}
+            sameSportConfig={sameSportConfig}
             busyId={mutatingId}
             onRemove={(athlete) => void toggleCompare(athlete)}
           />
+
           <p className="text-xs text-slate-500">
             Tip: on narrow screens, scroll horizontally inside the table to view all selected
             athletes.

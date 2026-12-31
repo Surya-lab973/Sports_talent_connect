@@ -6,6 +6,7 @@ import type {
   AuthResponse,
   CoachListsResponse,
   MeResponse,
+  ShortlistItem,
   SportsConfigResponse,
   UserRole,
 } from '../types';
@@ -217,6 +218,13 @@ export const api = {
 
   clearShortlist() {
     return request<CoachListsResponse>('/coach/shortlist', { method: 'DELETE' });
+  },
+
+  updateShortlistNote(athleteId: string, note: string) {
+    return request<{ item: ShortlistItem }>(`/shortlist/${encodeURIComponent(athleteId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ note }),
+    });
   },
 
   addToCompare(athleteId: string) {

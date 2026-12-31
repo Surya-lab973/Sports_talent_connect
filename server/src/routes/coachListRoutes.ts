@@ -20,6 +20,7 @@ async function getHydratedList(coachId: string): Promise<{
   compare: ReturnType<typeof serializeAthlete>[];
   shortlistIds: string[];
   compareIds: string[];
+  shortlistNotes: Record<string, string>;
 }> {
   const [shortlistEntries, compareDoc] = await Promise.all([
     Shortlist.find({ coachId })
@@ -28,9 +29,14 @@ async function getHydratedList(coachId: string): Promise<{
     CompareList.findOne({ coachId }).populate<{ athletes: IAthlete[] }>('athletes'),
   ]);
 
-  const shortlistAthletes = shortlistEntries
-    .map((entry) => entry.athleteId)
-    .filter(isPopulatedAthlete);
+  const validShortlistEntries = shortlistEntries.filter((entry) =>
+    isPopulatedAthlete(entry.athleteId)
+  );
+  const shortlistAthletes = validShortlistEntries.map((entry) => entry.athleteId);
+  const shortlistNotes: Record<string, string> = {};
+  for (const entry of validShortlistEntries) {
+    shortlistNotes[entry.athleteId._id.toString()] = entry.note ?? '';
+  }
   const compareAthletes = (compareDoc?.athletes ?? []).filter(isPopulatedAthlete);
 
   return {
@@ -38,6 +44,7 @@ async function getHydratedList(coachId: string): Promise<{
     compare: compareAthletes.map(serializeAthlete),
     shortlistIds: shortlistAthletes.map((a) => a._id.toString()),
     compareIds: compareAthletes.map((a) => a._id.toString()),
+    shortlistNotes,
   };
 }
 

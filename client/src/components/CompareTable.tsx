@@ -1,21 +1,22 @@
 import { Link } from 'react-router-dom';
-import type { Athlete } from '../types';
+import type { Athlete, SportConfig } from '../types';
 import { RatingBadge } from './RatingBadge';
 
 interface CompareTableProps {
   athletes: Athlete[];
+  sameSportConfig: SportConfig | null;
   busyId: string | null;
   onRemove: (athlete: Athlete) => void;
 }
 
-interface NumericRow {
+interface CommonNumericRow {
   label: string;
   getValue: (a: Athlete) => number;
   format: (a: Athlete) => string;
   highlightMax: boolean;
 }
 
-const NUMERIC_ROWS: NumericRow[] = [
+const COMMON_NUMERIC_ROWS: CommonNumericRow[] = [
   {
     label: 'Overall rating',
     getValue: (a) => a.overallRating,
@@ -60,7 +61,20 @@ const NUMERIC_ROWS: NumericRow[] = [
   },
 ];
 
-export function CompareTable({ athletes, busyId, onRemove }: CompareTableProps) {
+function BestBadge() {
+  return (
+    <span className="ml-1.5 inline-flex items-center rounded bg-teal-700 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase">
+      Best
+    </span>
+  );
+}
+
+export function CompareTable({
+  athletes,
+  sameSportConfig,
+  busyId,
+  onRemove,
+}: CompareTableProps) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
       <table className="w-full min-w-[540px] border-collapse text-left text-sm">
@@ -69,12 +83,12 @@ export function CompareTable({ athletes, busyId, onRemove }: CompareTableProps) 
           <tr className="border-b border-slate-200 bg-slate-50">
             <th
               scope="col"
-              className="sticky left-0 z-10 w-36 bg-slate-50 px-4 py-3 text-xs font-semibold tracking-wide text-slate-600 uppercase"
+              className="sticky left-0 z-10 w-44 bg-slate-50 px-4 py-3 text-xs font-semibold tracking-wide text-slate-600 uppercase"
             >
-              Metric
+              Field
             </th>
             {athletes.map((athlete) => (
-              <th key={athlete.id} scope="col" className="min-w-[160px] px-4 py-3 align-top">
+              <th key={athlete.id} scope="col" className="min-w-[170px] px-4 py-3 align-top">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
@@ -107,6 +121,19 @@ export function CompareTable({ athletes, busyId, onRemove }: CompareTableProps) 
               scope="row"
               className="sticky left-0 z-10 bg-white px-4 py-3 text-xs font-semibold text-slate-700"
             >
+              Age group
+            </th>
+            {athletes.map((athlete) => (
+              <td key={athlete.id} className="px-4 py-3 text-slate-900">
+                {athlete.ageGroup}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th
+              scope="row"
+              className="sticky left-0 z-10 bg-white px-4 py-3 text-xs font-semibold text-slate-700"
+            >
               Class year
             </th>
             {athletes.map((athlete) => (
@@ -120,36 +147,95 @@ export function CompareTable({ athletes, busyId, onRemove }: CompareTableProps) 
               scope="row"
               className="sticky left-0 z-10 bg-white px-4 py-3 text-xs font-semibold text-slate-700"
             >
-              Region
+              Location
             </th>
             {athletes.map((athlete) => (
               <td key={athlete.id} className="px-4 py-3 text-slate-900">
-                {athlete.region}
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th
-              scope="row"
-              className="sticky left-0 z-10 bg-white px-4 py-3 text-xs font-semibold text-slate-700"
-            >
-              Signature stat
-            </th>
-            {athletes.map((athlete) => (
-              <td key={athlete.id} className="px-4 py-3 text-slate-900">
-                <span className="font-semibold tabular-nums">
-                  {athlete.primaryStatValue} {athlete.primaryStatUnit}
-                </span>
-                <span className="block text-xs text-slate-500">{athlete.primaryStatLabel}</span>
+                {athlete.location || athlete.region}
               </td>
             ))}
           </tr>
 
-          {NUMERIC_ROWS.map((row) => {
-            const maxVal =
-              athletes.length > 1 && row.highlightMax
-                ? Math.max(...athletes.map((a) => row.getValue(a)))
-                : null;
+          {sameSportConfig ? (
+            <>
+              <tr className="bg-slate-50/70">
+                <th
+                  scope="colgroup"
+                  colSpan={athletes.length + 1}
+                  className="px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
+                >
+                  {sameSportConfig.label} metrics
+                </th>
+              </tr>
+              {sameSportConfig.metrics.map((metric) => {
+                const numericValues = athletes
+                  .map((a) => a.metrics[metric.key])
+                  .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+                const hasDistinct = new Set(numericValues).size > 1;
+                const bestVal =
+                  athletes.length > 1 && numericValues.length > 1 && hasDistinct
+                    ? metric.direction === 'lower'
+                      ? Math.min(...numericValues)
+                      : Math.max(...numericValues)
+                    : null;
+
+                return (
+                  <tr key={metric.key}>
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 bg-white px-4 py-3 text-xs font-semibold text-slate-700"
+                    >
+                      <span>{metric.label}</span>
+                      <span className="mt-0.5 block text-[10px] font-normal text-slate-500">
+                        {metric.direction === 'lower' ? 'Lower is better' : 'Higher is better'}
+                      </span>
+                    </th>
+                    {athletes.map((athlete) => {
+                      const val = athlete.metrics[metric.key];
+                      const isBest =
+                        bestVal !== null && typeof val === 'number' && val === bestVal;
+                      return (
+                        <td
+                          key={athlete.id}
+                          className={`px-4 py-3 tabular-nums ${
+                            isBest
+                              ? 'bg-teal-50 font-semibold text-teal-950'
+                              : 'text-slate-900'
+                          }`}
+                        >
+                          {typeof val === 'number' ? (
+                            <>
+                              <span>
+                                {val} {metric.unit}
+                              </span>
+                              {isBest ? <BestBadge /> : null}
+                            </>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </>
+          ) : null}
+
+          <tr className="bg-slate-50/70">
+            <th
+              scope="colgroup"
+              colSpan={athletes.length + 1}
+              className="px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
+            >
+              Common fields
+            </th>
+          </tr>
+
+          {COMMON_NUMERIC_ROWS.map((row) => {
+            const values = athletes.map((a) => row.getValue(a));
+            const maxVal = athletes.length > 1 && row.highlightMax ? Math.max(...values) : null;
+            const hasDistinctValues = new Set(values).size > 1;
 
             return (
               <tr key={row.label}>
@@ -161,17 +247,16 @@ export function CompareTable({ athletes, busyId, onRemove }: CompareTableProps) 
                 </th>
                 {athletes.map((athlete) => {
                   const val = row.getValue(athlete);
-                  const isBest = maxVal !== null && val === maxVal;
+                  const isBest = maxVal !== null && hasDistinctValues && val === maxVal;
                   return (
                     <td
                       key={athlete.id}
                       className={`px-4 py-3 tabular-nums ${
-                        isBest
-                          ? 'bg-teal-50/70 font-semibold text-teal-900'
-                          : 'text-slate-900'
+                        isBest ? 'bg-teal-50 font-semibold text-teal-950' : 'text-slate-900'
                       }`}
                     >
-                      {row.format(athlete)}
+                      <span>{row.format(athlete)}</span>
+                      {isBest ? <BestBadge /> : null}
                     </td>
                   );
                 })}

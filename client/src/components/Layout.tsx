@@ -77,15 +77,29 @@ export function Layout() {
                   <NavLink to="/discover" className={navLinkClass}>
                     Discover
                   </NavLink>
-                  <NavLink to="/shortlist" className={navLinkClass}>
+                  <NavLink
+                    to="/shortlist"
+                    className={navLinkClass}
+                    aria-label={`Shortlist (${shortlist.length})`}
+                  >
                     <span>Shortlist</span>
-                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800 tabular-nums">
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800 tabular-nums"
+                    >
                       {shortlist.length}
                     </span>
                   </NavLink>
-                  <NavLink to="/compare" className={navLinkClass}>
+                  <NavLink
+                    to="/compare"
+                    className={navLinkClass}
+                    aria-label={`Compare (${compare.length})`}
+                  >
                     <span>Compare</span>
-                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800 tabular-nums">
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800 tabular-nums"
+                    >
                       {compare.length}
                     </span>
                   </NavLink>

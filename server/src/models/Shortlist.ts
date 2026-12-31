@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 
-export const MAX_COMPARE_ATHLETES = 4;
+export const MAX_COMPARE_ATHLETES = 3;
 export const MAX_NOTE_LENGTH = 500;
 
 export interface IShortlist extends Document {

@@ -1,20 +1,102 @@
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AthleteCard } from '../components/AthleteCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useCoach } from '../context/CoachContext';
-import { MAX_COMPARE_ATHLETES } from '../types';
+import { MAX_COMPARE_ATHLETES, MAX_NOTE_LENGTH, type Athlete } from '../types';
+
+function ShortlistNoteEditor({
+  athlete,
+  savedNote,
+  saving,
+  onSave,
+}: {
+  athlete: Athlete;
+  savedNote: string;
+  saving: boolean;
+  onSave: (athlete: Athlete, note: string) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState(savedNote);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(savedNote);
+  }, [savedNote]);
+
+  const trimmed = draft.trim();
+  const isDirty = trimmed !== savedNote.trim();
+  const inputId = `note-${athlete.id}`;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (draft.length > MAX_NOTE_LENGTH) {
+      setLocalError(`Note must be at most ${MAX_NOTE_LENGTH} characters.`);
+      return;
+    }
+    setLocalError(null);
+    await onSave(athlete, trimmed);
+  }
+
+  return (
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="rounded-b-xl border border-t-0 border-slate-200 bg-slate-50 p-3.5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={inputId} className="text-xs font-semibold text-slate-700">
+          Scout note
+        </label>
+        <span className="text-[11px] text-slate-500 tabular-nums">
+          {draft.length}/{MAX_NOTE_LENGTH}
+        </span>
+      </div>
+      <textarea
+        id={inputId}
+        rows={2}
+        maxLength={MAX_NOTE_LENGTH}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (localError) setLocalError(null);
+        }}
+        placeholder="Add evaluation notes, next steps, or follow-up reminders…"
+        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+      />
+      {localError ? (
+        <p role="alert" className="mt-1 text-xs font-medium text-red-700">
+          {localError}
+        </p>
+      ) : null}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-[11px] text-slate-500">
+          {saving ? 'Saving…' : isDirty ? 'Unsaved changes' : savedNote ? 'Saved' : 'No note saved'}
+        </span>
+        <button
+          type="submit"
+          disabled={saving || !isDirty}
+          className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : 'Save note'}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export function ShortlistPage() {
   const {
     shortlist,
     compareIds,
     shortlistIds,
+    shortlistNotes,
     loading,
     mutatingId,
+    savingNoteId,
     error,
     reload,
     toggleShortlist,
     toggleCompare,
+    saveShortlistNote,
     clearShortlist,
   } = useCoach();
 
@@ -26,20 +108,31 @@ export function ShortlistPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Shortlist</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Athletes saved to your personal scouting board.
+            Save evaluation notes and select 2–{MAX_COMPARE_ATHLETES} athletes to compare side by
+            side.
           </p>
         </div>
 
-        {shortlist.length > 0 ? (
-          <button
-            type="button"
-            disabled={mutatingId === 'shortlist-clear'}
-            onClick={() => void clearShortlist()}
-            className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"
-          >
-            Clear shortlist
-          </button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {compareIds.size > 0 ? (
+            <Link
+              to="/compare"
+              className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              Compare ({compareIds.size}/{MAX_COMPARE_ATHLETES})
+            </Link>
+          ) : null}
+          {shortlist.length > 0 ? (
+            <button
+              type="button"
+              disabled={mutatingId === 'shortlist-clear'}
+              onClick={() => void clearShortlist()}
+              className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"
+            >
+              Clear shortlist
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {loading ? (
@@ -53,7 +146,7 @@ export function ShortlistPage() {
       ) : shortlist.length === 0 ? (
         <EmptyState
           title="Your shortlist is empty"
-          description="Save promising prospects from the Discover page to track them here."
+          description="Save promising prospects from the Athlete directory to track notes and compare them here."
           action={
             <Link
               to="/discover"
@@ -66,16 +159,23 @@ export function ShortlistPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shortlist.map((athlete) => (
-            <AthleteCard
-              key={athlete.id}
-              athlete={athlete}
-              isShortlisted={shortlistIds.has(athlete.id)}
-              isCompared={compareIds.has(athlete.id)}
-              compareFull={compareFull}
-              busy={mutatingId === athlete.id}
-              onToggleShortlist={(item) => void toggleShortlist(item)}
-              onToggleCompare={(item) => void toggleCompare(item)}
-            />
+            <div key={athlete.id} className="flex flex-col [&>article]:rounded-b-none">
+              <AthleteCard
+                athlete={athlete}
+                isShortlisted={shortlistIds.has(athlete.id)}
+                isCompared={compareIds.has(athlete.id)}
+                compareFull={compareFull}
+                busy={mutatingId === athlete.id}
+                onToggleShortlist={(item) => void toggleShortlist(item)}
+                onToggleCompare={(item) => void toggleCompare(item)}
+              />
+              <ShortlistNoteEditor
+                athlete={athlete}
+                savedNote={shortlistNotes[athlete.id] ?? ''}
+                saving={savingNoteId === athlete.id}
+                onSave={saveShortlistNote}
+              />
+            </div>
           ))}
         </div>
       )}
