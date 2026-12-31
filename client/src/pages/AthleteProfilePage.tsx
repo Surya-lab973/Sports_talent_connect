@@ -392,13 +392,13 @@ export function AthleteProfilePage() {
   const isEditing = Boolean(athleteProfile);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {isEditing ? 'Edit athlete profile' : 'Create athlete profile'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-slate-600">
             Positions and measurable metrics update automatically based on your sport.
           </p>
         </div>
@@ -434,7 +434,7 @@ export function AthleteProfilePage() {
       <form
         noValidate
         onSubmit={(e) => void handleSubmit(e)}
-        className="space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+        className="space-y-6 rounded-2xl border border-slate-200/90 border-t-4 border-t-teal-700 bg-white p-6 shadow-xs sm:p-8"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>

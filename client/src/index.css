@@ -1,12 +1,35 @@
 @import "tailwindcss";
 
+@theme {
+  --color-pitch-950: #0b1b24;
+  --color-pitch-900: #0f2532;
+  --color-turf-700: #0f766e;
+  --color-turf-600: #0d9488;
+}
+
 @layer base {
   html {
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
       Roboto, "Helvetica Neue", Arial, sans-serif;
+    scroll-behavior: smooth;
   }
 
   body {
     overflow-x: hidden;
+    background-color: #f4f7f8;
+    background-image: radial-gradient(circle at 1px 1px, rgb(15 23 42 / 0.035) 1px, transparent 0);
+    background-size: 24px 24px;
+    color: #0f172a;
+  }
+
+  ::selection {
+    background-color: #ccfbf1;
+    color: #042f2e;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 }

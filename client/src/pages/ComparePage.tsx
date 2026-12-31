@@ -24,11 +24,13 @@ export function ComparePage() {
     !isMixedSports && firstSport && sportsConfig ? sportsConfig.configs[firstSport] : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Compare athletes</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Compare athletes
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
             Side-by-side comparison for 2–{MAX_COMPARE_ATHLETES} athletes with the best metric
             highlighted.
           </p>
@@ -39,7 +41,7 @@ export function ComparePage() {
             type="button"
             disabled={mutatingId === 'compare-clear'}
             onClick={() => void clearCompare()}
-            className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60 sm:min-h-0"
           >
             Clear comparison
           </button>

@@ -5,7 +5,7 @@ export function LoadingState({ message = 'Loading…' }: { message?: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-12 text-center"
+      className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-white px-4 py-14 text-center shadow-xs"
     >
       <div
         className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-teal-700"
@@ -29,8 +29,8 @@ export function EmptyState({
 }) {
   const Heading = headingLevel;
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <Heading className="text-base font-semibold text-slate-900">{title}</Heading>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-xs">
+      <Heading className="text-lg font-bold text-slate-950">{title}</Heading>
       <p className="mt-2 max-w-md text-sm text-slate-600">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
@@ -52,9 +52,9 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 px-5 py-6 text-red-900"
+      className="rounded-2xl border border-red-200 bg-red-50 px-6 py-6 text-red-950 shadow-xs"
     >
-      <Heading className="text-base font-semibold">{title}</Heading>
+      <Heading className="text-lg font-bold">{title}</Heading>
       <p className="mt-1 text-sm text-red-800">{message}</p>
       {onRetry ? (
         <button

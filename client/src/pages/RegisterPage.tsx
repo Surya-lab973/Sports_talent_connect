@@ -112,10 +112,10 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Create account</h1>
-        <p className="mt-1 text-sm text-slate-600">
+    <div className="mx-auto max-w-md py-8">
+      <div className="rounded-2xl border border-slate-200/90 border-t-4 border-t-teal-700 bg-white p-6 shadow-xs sm:p-8">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">Create account</h1>
+        <p className="mt-1.5 text-sm text-slate-600">
           Choose whether you are registering as a coach or an athlete.
         </p>
 

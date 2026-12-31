@@ -76,14 +76,14 @@ export function CompareTable({
   onRemove,
 }: CompareTableProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+    <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-xs">
       <table className="w-full min-w-[540px] border-collapse text-left text-sm">
         <caption className="sr-only">Side-by-side athlete comparison</caption>
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50">
+          <tr className="border-b border-slate-200 bg-slate-100/90">
             <th
               scope="col"
-              className="sticky left-0 z-10 w-44 bg-slate-50 px-4 py-3 text-xs font-semibold tracking-wide text-slate-600 uppercase"
+              className="sticky left-0 z-10 w-44 bg-slate-100 px-4 py-3.5 text-[11px] font-bold tracking-widest text-slate-600 uppercase"
             >
               Field
             </th>
@@ -107,7 +107,7 @@ export function CompareTable({
                   type="button"
                   onClick={() => onRemove(athlete)}
                   disabled={busyId === athlete.id}
-                  className="mt-2 rounded text-xs font-medium text-red-700 hover:text-red-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                  className="mt-1 inline-flex min-h-11 items-center rounded px-1 text-xs font-medium text-red-700 hover:text-red-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50 sm:mt-2 sm:min-h-0 sm:px-0"
                 >
                   Remove
                 </button>
@@ -158,14 +158,14 @@ export function CompareTable({
 
           {sameSportConfig ? (
             <>
-              <tr className="bg-slate-50/70">
+              <tr className="bg-slate-50/90">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 bg-slate-50 px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
+                  className="sticky left-0 z-10 bg-slate-50 px-4 py-2.5 text-[11px] font-bold tracking-widest text-slate-700 uppercase"
                 >
                   {sameSportConfig.label} metrics
                 </th>
-                <td colSpan={athletes.length} className="bg-slate-50/70 px-4 py-2" />
+                <td colSpan={athletes.length} className="bg-slate-50/90 px-4 py-2.5" />
               </tr>
               {sameSportConfig.metrics.map((metric) => {
                 const numericValues = athletes
@@ -222,14 +222,14 @@ export function CompareTable({
             </>
           ) : null}
 
-          <tr className="bg-slate-50/70">
+          <tr className="bg-slate-50/90">
             <th
               scope="row"
-              className="sticky left-0 z-10 bg-slate-50 px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
+              className="sticky left-0 z-10 bg-slate-50 px-4 py-2.5 text-[11px] font-bold tracking-widest text-slate-700 uppercase"
             >
               Common fields
             </th>
-            <td colSpan={athletes.length} className="bg-slate-50/70 px-4 py-2" />
+            <td colSpan={athletes.length} className="bg-slate-50/90 px-4 py-2.5" />
           </tr>
 
           {COMMON_NUMERIC_ROWS.map((row) => {

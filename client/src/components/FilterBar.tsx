@@ -84,7 +84,7 @@ export function FilterBar({
   return (
     <section
       aria-label="Filter athletes"
-      className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+      className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <div className="sm:col-span-2 lg:col-span-2">

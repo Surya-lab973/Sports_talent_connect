@@ -43,7 +43,7 @@ function ShortlistNoteEditor({
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="rounded-b-xl border border-t-0 border-slate-200 bg-slate-50 p-3.5"
+      className="rounded-b-2xl border border-t-0 border-slate-200/90 bg-slate-50/90 p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={inputId} className="text-xs font-semibold text-slate-700">
@@ -112,11 +112,13 @@ export function ShortlistPage() {
   const compareFull = compareIds.size >= MAX_COMPARE_ATHLETES;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Shortlist</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Shortlist
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
             Save evaluation notes and select 2–{MAX_COMPARE_ATHLETES} athletes to compare side by
             side.
           </p>
@@ -166,7 +168,7 @@ export function ShortlistPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {shortlist.map((athlete) => (
             <div key={athlete.id} className="flex flex-col [&>article]:rounded-b-none">
               <AthleteCard

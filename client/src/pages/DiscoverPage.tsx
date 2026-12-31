@@ -212,16 +212,21 @@ export function DiscoverPage() {
       : positions;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Athlete directory</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Athlete directory
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
             Search, combine filters, set sport-specific benchmarks, and compare 2–
             {MAX_COMPARE_ATHLETES} athletes side by side.
           </p>
         </div>
-        <p className="text-sm font-medium text-slate-700 tabular-nums" aria-live="polite">
+        <p
+          className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 tabular-nums"
+          aria-live="polite"
+        >
           {loading ? 'Updating…' : `${total} ${total === 1 ? 'athlete' : 'athletes'} found`}
         </p>
       </div>
@@ -267,7 +272,7 @@ export function DiscoverPage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {athletes.map((athlete) => (
               <AthleteCard
                 key={athlete.id}
@@ -285,7 +290,7 @@ export function DiscoverPage() {
           {totalPages > 1 ? (
             <nav
               aria-label="Pagination"
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
+              className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white px-4 py-3 text-sm shadow-xs"
             >
               <button
                 type="button"

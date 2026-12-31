@@ -96,11 +96,11 @@ export function AthleteDetailPage() {
         {backLabel}
       </Link>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+      <section className="rounded-2xl border border-slate-200/90 border-t-4 border-t-teal-700 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
                 {athlete.displayName}
               </h1>
               <RatingBadge rating={athlete.overallRating} />
@@ -108,7 +108,7 @@ export function AthleteDetailPage() {
                 {athlete.ageGroup}
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1.5 text-sm font-medium text-slate-600">
               {athlete.sport} · {athlete.position} · Class of {athlete.graduationYear} ·{' '}
               {locationLabel}
             </p>
@@ -155,28 +155,36 @@ export function AthleteDetailPage() {
           ) : null}
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-slate-100 bg-slate-50/90 p-4 text-sm sm:grid-cols-4 sm:p-5">
           <div>
-            <dt className="text-xs text-slate-500">{athlete.primaryStatLabel}</dt>
-            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+            <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              {athlete.primaryStatLabel}
+            </dt>
+            <dd className="mt-1 text-xl font-extrabold text-slate-950 tabular-nums">
               {athlete.primaryStatValue} {athlete.primaryStatUnit}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Height</dt>
-            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+            <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              Height
+            </dt>
+            <dd className="mt-1 text-xl font-extrabold text-slate-950 tabular-nums">
               {athlete.heightCm} cm
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Weight</dt>
-            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+            <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              Weight
+            </dt>
+            <dd className="mt-1 text-xl font-extrabold text-slate-950 tabular-nums">
               {athlete.weightKg} kg
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Age group</dt>
-            <dd className="mt-0.5 text-lg font-bold text-slate-900">{athlete.ageGroup}</dd>
+            <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              Age group
+            </dt>
+            <dd className="mt-1 text-xl font-extrabold text-slate-950">{athlete.ageGroup}</dd>
           </div>
         </dl>
 
