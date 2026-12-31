@@ -197,7 +197,7 @@ function validateForm(
 }
 
 function inputClass(hasError: boolean): string {
-  return `mt-1 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:outline-none ${
+  return `mt-1 min-h-11 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:outline-none sm:min-h-0 ${
     hasError
       ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-600/20'
       : 'border-slate-300 bg-white focus:border-teal-700 focus:ring-teal-700/20'
@@ -405,7 +405,7 @@ export function AthleteProfilePage() {
         {athleteProfile ? (
           <Link
             to={`/athletes/${athleteProfile.id}`}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-0"
           >
             View public profile
           </Link>
@@ -652,11 +652,11 @@ export function AthleteProfilePage() {
           <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {(
               [
-                ['overallRating', 'Overall'],
-                ['speedScore', 'Speed'],
-                ['agilityScore', 'Agility'],
-                ['enduranceScore', 'Endurance'],
-                ['tacticalScore', 'Tactical IQ'],
+                ['overallRating', 'Score: Overall'],
+                ['speedScore', 'Score: Speed'],
+                ['agilityScore', 'Score: Agility'],
+                ['enduranceScore', 'Score: Endurance'],
+                ['tacticalScore', 'Score: Tactical IQ'],
               ] as const
             ).map(([field, label]) => (
               <div key={field}>
@@ -771,7 +771,7 @@ export function AthleteProfilePage() {
           {athleteProfile ? (
             <Link
               to={`/athletes/${athleteProfile.id}`}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-0"
             >
               Cancel
             </Link>
@@ -779,7 +779,7 @@ export function AthleteProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
           >
             {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Create profile'}
           </button>

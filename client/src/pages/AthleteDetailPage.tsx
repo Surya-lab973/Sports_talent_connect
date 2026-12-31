@@ -61,12 +61,13 @@ export function AthleteDetailPage() {
       <div className="space-y-4">
         <Link
           to={backTo}
-          className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-medium text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-0"
         >
           <ArrowLeftIcon className="h-4 w-4" />
           {backLabel}
         </Link>
         <ErrorState
+          headingLevel="h1"
           title={errorStatus === 403 ? 'Access denied' : 'Athlete profile unavailable'}
           message={error ?? 'This athlete could not be found.'}
           onRetry={
@@ -89,7 +90,7 @@ export function AthleteDetailPage() {
     <div className="space-y-5">
       <Link
         to={backTo}
-        className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-medium text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-0"
       >
         <ArrowLeftIcon className="h-4 w-4" />
         {backLabel}
@@ -120,7 +121,7 @@ export function AthleteDetailPage() {
                 disabled={busy}
                 aria-pressed={isShortlisted}
                 onClick={() => void toggleShortlist(athlete)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60 ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60 sm:min-h-0 ${
                   isShortlisted
                     ? 'bg-teal-700 text-white hover:bg-teal-800'
                     : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
@@ -134,7 +135,7 @@ export function AthleteDetailPage() {
                 disabled={busy || (!isCompared && compareFull)}
                 aria-pressed={isCompared}
                 onClick={() => void toggleCompare(athlete)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60 ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60 sm:min-h-0 ${
                   isCompared
                     ? 'bg-slate-900 text-white hover:bg-slate-800'
                     : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
@@ -147,7 +148,7 @@ export function AthleteDetailPage() {
           ) : isOwner ? (
             <Link
               to="/profile"
-              className="inline-flex items-center rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-0"
             >
               Edit profile
             </Link>

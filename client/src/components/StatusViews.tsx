@@ -41,23 +41,26 @@ export function ErrorState({
   title = 'Something went wrong',
   message,
   onRetry,
+  headingLevel = 'h2',
 }: {
   title?: string;
   message: string;
   onRetry?: () => void;
+  headingLevel?: 'h1' | 'h2';
 }) {
+  const Heading = headingLevel;
   return (
     <div
       role="alert"
       className="rounded-xl border border-red-200 bg-red-50 px-5 py-6 text-red-900"
     >
-      <h2 className="text-base font-semibold">{title}</h2>
+      <Heading className="text-base font-semibold">{title}</Heading>
       <p className="mt-1 text-sm text-red-800">{message}</p>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 inline-flex items-center rounded-lg bg-red-700 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-red-700 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 sm:min-h-0"
         >
           Try again
         </button>
