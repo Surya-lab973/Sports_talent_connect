@@ -8,6 +8,9 @@ export const SPORTS = [
 
 export type Sport = (typeof SPORTS)[number];
 
+export const AGE_GROUPS = ['U16', 'U18', 'U21', 'U23', 'Senior'] as const;
+export type AgeGroup = (typeof AGE_GROUPS)[number];
+
 export type MetricDirection = 'higher' | 'lower';
 
 export interface SportMetricConfig {

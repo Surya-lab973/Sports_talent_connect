@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import type { SortOrder } from 'mongoose';
+import { buildAthleteFilter, buildAthleteSort } from '../lib/athleteQuery.js';
 import { HttpError } from '../lib/errors.js';
-import { asyncHandler, escapeRegex } from '../lib/http.js';
+import { asyncHandler } from '../lib/http.js';
 import {
   athleteProfileInputSchema,
   athleteQuerySchema,
@@ -13,52 +13,31 @@ import { Athlete } from '../models/Athlete.js';
 
 export const athleteRouter = Router();
 
+function buildSlug(displayName: string, userId: string): string {
+  const base = displayName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${base || 'athlete'}-${userId.slice(-6)}`;
+}
+
 athleteRouter.get(
   '/',
   requireAuth,
   requireRole('coach'),
   asyncHandler(async (req, res) => {
     const query = athleteQuerySchema.parse(req.query);
-    const filter: Record<string, unknown> = {};
-
-    if (query.sport) {
-      filter.sport = query.sport;
-    }
-
-    if (query.position) {
-      filter.position = new RegExp(`^${escapeRegex(query.position)}$`, 'i');
-    }
-
-    if (query.graduationYear) {
-      filter.graduationYear = query.graduationYear;
-    }
-
-    if (query.q) {
-      const pattern = new RegExp(escapeRegex(query.q), 'i');
-      filter.$or = [
-        { displayName: pattern },
-        { position: pattern },
-        { region: pattern },
-        { sport: pattern },
-        { strengths: pattern },
-      ];
-    }
-
-    const sortMap: Record<typeof query.sort, Record<string, SortOrder>> = {
-      rating_desc: { overallRating: -1, displayName: 1 },
-      rating_asc: { overallRating: 1, displayName: 1 },
-      name_asc: { displayName: 1 },
-      grad_asc: { graduationYear: 1, overallRating: -1 },
-      grad_desc: { graduationYear: -1, overallRating: -1 },
-    };
-
+    const filter = buildAthleteFilter(query);
+    const sort = buildAthleteSort(query);
     const skip = (query.page - 1) * query.limit;
 
-    const [athletes, total, positions, years] = await Promise.all([
-      Athlete.find(filter).sort(sortMap[query.sort]).skip(skip).limit(query.limit),
+    const [athletes, total, positions, years, ageGroups, locations] = await Promise.all([
+      Athlete.find(filter).sort(sort).skip(skip).limit(query.limit),
       Athlete.countDocuments(filter),
       Athlete.distinct('position', query.sport ? { sport: query.sport } : {}),
       Athlete.distinct('graduationYear'),
+      Athlete.distinct('ageGroup'),
+      Athlete.distinct('location'),
     ]);
 
     res.status(200).json({
@@ -72,8 +51,55 @@ athleteRouter.get(
       facets: {
         positions: (positions as string[]).sort((a, b) => a.localeCompare(b)),
         graduationYears: (years as number[]).sort((a, b) => a - b),
+        ageGroups: (ageGroups as string[]).sort((a, b) => a.localeCompare(b)),
+        locations: (locations as string[]).sort((a, b) => a.localeCompare(b)),
       },
     });
+  })
+);
+
+athleteRouter.post(
+  '/',
+  requireAuth,
+  requireRole('athlete'),
+  asyncHandler(async (req, res) => {
+    const authUser = req.authUser;
+    if (!authUser) {
+      throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
+    }
+
+    const input = athleteProfileInputSchema.parse(req.body);
+    const existing = await Athlete.findOne({ userId: authUser.id }).select('_id').lean();
+    if (existing) {
+      throw new HttpError(409, 'You already have an athlete profile', 'PROFILE_EXISTS');
+    }
+
+    const cleanedStrengths = Array.from(
+      new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
+    );
+
+    const athlete = await Athlete.create({
+      userId: authUser.id,
+      slug: buildSlug(input.displayName, authUser.id),
+      displayName: input.displayName,
+      sport: input.sport,
+      position: input.position,
+      ageGroup: input.ageGroup,
+      location: input.location,
+      graduationYear: input.graduationYear,
+      heightCm: input.heightCm,
+      weightKg: input.weightKg,
+      overallRating: input.overallRating,
+      speedScore: input.speedScore,
+      agilityScore: input.agilityScore,
+      enduranceScore: input.enduranceScore,
+      tacticalScore: input.tacticalScore,
+      metrics: input.metrics,
+      bio: input.bio,
+      strengths: cleanedStrengths,
+    });
+
+    res.status(201).json({ athlete: serializeAthlete(athlete) });
   })
 );
 
@@ -108,10 +134,6 @@ athleteRouter.put(
     const cleanedStrengths = Array.from(
       new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
     );
-    const slugBase = input.displayName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
 
     const profile = await Athlete.findOneAndUpdate(
       { userId: authUser.id },
@@ -120,7 +142,8 @@ athleteRouter.put(
           displayName: input.displayName,
           sport: input.sport,
           position: input.position,
-          region: input.region,
+          ageGroup: input.ageGroup,
+          location: input.location,
           graduationYear: input.graduationYear,
           heightCm: input.heightCm,
           weightKg: input.weightKg,
@@ -135,7 +158,7 @@ athleteRouter.put(
         },
         $setOnInsert: {
           userId: authUser.id,
-          slug: `${slugBase || 'athlete'}-${authUser.id.slice(-6)}`,
+          slug: buildSlug(input.displayName, authUser.id),
         },
       },
       { new: true, upsert: true, runValidators: true }
@@ -166,5 +189,64 @@ athleteRouter.get(
     }
 
     res.status(200).json({ athlete: serializeAthlete(athlete) });
+  })
+);
+
+athleteRouter.put(
+  '/:id',
+  requireAuth,
+  requireRole('athlete'),
+  asyncHandler(async (req, res) => {
+    const authUser = req.authUser;
+    if (!authUser) {
+      throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
+    }
+
+    const athleteId = objectIdSchema.parse(req.params.id);
+    const input = athleteProfileInputSchema.parse(req.body);
+    const existing = await Athlete.findById(athleteId);
+
+    if (!existing) {
+      throw new HttpError(404, 'Athlete profile not found', 'NOT_FOUND');
+    }
+
+    if (existing.userId?.toString() !== authUser.id) {
+      throw new HttpError(403, 'You can only update your own athlete profile', 'FORBIDDEN');
+    }
+
+    const cleanedStrengths = Array.from(
+      new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
+    );
+
+    const updated = await Athlete.findByIdAndUpdate(
+      athleteId,
+      {
+        $set: {
+          displayName: input.displayName,
+          sport: input.sport,
+          position: input.position,
+          ageGroup: input.ageGroup,
+          location: input.location,
+          graduationYear: input.graduationYear,
+          heightCm: input.heightCm,
+          weightKg: input.weightKg,
+          overallRating: input.overallRating,
+          speedScore: input.speedScore,
+          agilityScore: input.agilityScore,
+          enduranceScore: input.enduranceScore,
+          tacticalScore: input.tacticalScore,
+          metrics: input.metrics,
+          bio: input.bio,
+          strengths: cleanedStrengths,
+        },
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      throw new HttpError(404, 'Athlete profile not found', 'NOT_FOUND');
+    }
+
+    res.status(200).json({ athlete: serializeAthlete(updated) });
   })
 );

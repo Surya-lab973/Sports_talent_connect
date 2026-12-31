@@ -1,5 +1,11 @@
-import { getPrimaryMetricSummary, type MetricDirection, type Sport } from '../config/sports.js';
+import {
+  getPrimaryMetricSummary,
+  type AgeGroup,
+  type MetricDirection,
+  type Sport,
+} from '../config/sports.js';
 import type { IAthlete } from '../models/Athlete.js';
+import type { IShortlist } from '../models/Shortlist.js';
 import type { IUser } from '../models/User.js';
 import type { UserRole } from '../types/express.js';
 
@@ -17,6 +23,8 @@ export interface AthleteDTO {
   displayName: string;
   sport: Sport;
   position: string;
+  ageGroup: AgeGroup;
+  location: string;
   region: string;
   graduationYear: number;
   heightCm: number;
@@ -33,6 +41,16 @@ export interface AthleteDTO {
   primaryStatDirection: MetricDirection;
   bio: string;
   strengths: string[];
+  updatedAt: string;
+}
+
+export interface ShortlistItemDTO {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  note: string;
+  athlete: AthleteDTO;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -60,7 +78,9 @@ export function serializeAthlete(athlete: IAthlete): AthleteDTO {
     displayName: athlete.displayName,
     sport: athlete.sport,
     position: athlete.position,
-    region: athlete.region,
+    ageGroup: athlete.ageGroup,
+    location: athlete.location,
+    region: athlete.location,
     graduationYear: athlete.graduationYear,
     heightCm: athlete.heightCm,
     weightKg: athlete.weightKg,
@@ -77,5 +97,25 @@ export function serializeAthlete(athlete: IAthlete): AthleteDTO {
     bio: athlete.bio,
     strengths: athlete.strengths,
     updatedAt: athlete.updatedAt.toISOString(),
+  };
+}
+
+export type ShortlistEntryFields = Pick<
+  IShortlist,
+  '_id' | 'coachId' | 'note' | 'createdAt' | 'updatedAt'
+>;
+
+export function serializeShortlistItem(
+  entry: ShortlistEntryFields,
+  athlete: IAthlete
+): ShortlistItemDTO {
+  return {
+    id: entry._id.toString(),
+    coachId: entry.coachId.toString(),
+    athleteId: athlete._id.toString(),
+    note: entry.note,
+    athlete: serializeAthlete(athlete),
+    createdAt: entry.createdAt.toISOString(),
+    updatedAt: entry.updatedAt.toISOString(),
   };
 }

@@ -3,8 +3,15 @@ import { connectDatabase, disconnectDatabase } from './config/db.js';
 import {
   isValidPositionForSport,
   validateMetricsForSport,
+  type AgeGroup,
   type Sport,
 } from './config/sports.js';
+
+function inferAgeGroup(graduationYear: number): AgeGroup {
+  if (graduationYear >= 2028) return 'U16';
+  if (graduationYear === 2027) return 'U18';
+  return 'U21';
+}
 import { Athlete } from './models/Athlete.js';
 import { User } from './models/User.js';
 
@@ -567,7 +574,8 @@ async function runSeed(): Promise<void> {
         displayName: DEMO_ATHLETE_DATA.displayName,
         sport: DEMO_ATHLETE_DATA.sport,
         position: DEMO_ATHLETE_DATA.position,
-        region: DEMO_ATHLETE_DATA.region,
+        ageGroup: inferAgeGroup(DEMO_ATHLETE_DATA.graduationYear),
+        location: DEMO_ATHLETE_DATA.region,
         graduationYear: DEMO_ATHLETE_DATA.graduationYear,
         heightCm: DEMO_ATHLETE_DATA.heightCm,
         weightKg: DEMO_ATHLETE_DATA.weightKg,
@@ -592,7 +600,8 @@ async function runSeed(): Promise<void> {
           displayName: item.displayName,
           sport: item.sport,
           position: item.position,
-          region: item.region,
+          ageGroup: inferAgeGroup(item.graduationYear),
+          location: item.region,
           graduationYear: item.graduationYear,
           heightCm: item.heightCm,
           weightKg: item.weightKg,

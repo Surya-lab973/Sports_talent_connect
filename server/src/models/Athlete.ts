@@ -1,8 +1,10 @@
 import mongoose, { Schema, type Document, type Model, type Query } from 'mongoose';
 import {
+  AGE_GROUPS,
   SPORTS,
   isValidPositionForSport,
   validateMetricsForSport,
+  type AgeGroup,
   type Sport,
 } from '../config/sports.js';
 
@@ -44,7 +46,8 @@ export interface IAthlete extends Document {
   displayName: string;
   sport: Sport;
   position: string;
-  region: string;
+  ageGroup: AgeGroup;
+  location: string;
   graduationYear: number;
   heightCm: number;
   weightKg: number;
@@ -94,7 +97,13 @@ const athleteSchema = new Schema<IAthlete>(
         },
       },
     },
-    region: { type: String, required: true, trim: true, maxlength: 60 },
+    ageGroup: {
+      type: String,
+      enum: AGE_GROUPS,
+      required: true,
+      index: true,
+    },
+    location: { type: String, required: true, trim: true, maxlength: 80, index: true },
     graduationYear: { type: Number, required: true, min: 2025, max: 2035, index: true },
     heightCm: { type: Number, required: true, min: 120, max: 240 },
     weightKg: { type: Number, required: true, min: 30, max: 160 },
@@ -129,7 +138,7 @@ const athleteSchema = new Schema<IAthlete>(
   { timestamps: true }
 );
 
-athleteSchema.index({ displayName: 'text', position: 'text', region: 'text', strengths: 'text' });
+athleteSchema.index({ displayName: 'text', position: 'text', location: 'text', strengths: 'text' });
 
 export const Athlete: Model<IAthlete> =
   (mongoose.models.Athlete as Model<IAthlete> | undefined) ??

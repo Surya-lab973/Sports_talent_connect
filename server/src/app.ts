@@ -8,6 +8,7 @@ import { apiRateLimiter } from './middleware/rateLimit.js';
 import { athleteRouter } from './routes/athleteRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { coachListRouter } from './routes/coachListRoutes.js';
+import { shortlistRouter } from './routes/shortlistRoutes.js';
 
 function getDatabaseStatus(): 'connected' | 'connecting' | 'disconnecting' | 'disconnected' {
   switch (mongoose.connection.readyState) {
@@ -49,6 +50,7 @@ export function createApp(): express.Express {
 
   app.use('/api/auth', authRouter);
   app.use('/api/athletes', athleteRouter);
+  app.use('/api/shortlist', shortlistRouter);
   app.use('/api/coach', coachListRouter);
 
   app.use(notFoundHandler);
