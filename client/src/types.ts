@@ -101,7 +101,11 @@ export interface AthleteFilters {
   q: string;
   sport: '' | Sport;
   position: string;
+  ageGroup: '' | AgeGroup;
+  location: string;
   graduationYear: string;
+  metricKey: string;
+  metricValue: string;
   sort: AthleteSort;
   page: number;
 }

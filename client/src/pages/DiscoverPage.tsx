@@ -1,35 +1,178 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AthleteCard } from '../components/AthleteCard';
 import { FilterBar } from '../components/FilterBar';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useCoach } from '../context/CoachContext';
 import { api } from '../lib/api';
 import {
+  AGE_GROUPS,
   MAX_COMPARE_ATHLETES,
+  SPORTS,
+  type AgeGroup,
   type Athlete,
   type AthleteFilters,
+  type AthleteSort,
+  type Sport,
+  type SportsConfigResponse,
 } from '../types';
 
-const DEFAULT_FILTERS: AthleteFilters = {
-  q: '',
-  sport: '',
-  position: '',
-  graduationYear: '',
-  sort: 'rating_desc',
-  page: 1,
-};
+const VALID_SORTS: readonly AthleteSort[] = [
+  'rating_desc',
+  'rating_asc',
+  'name_asc',
+  'name_desc',
+  'grad_asc',
+  'grad_desc',
+  'metric_asc',
+  'metric_desc',
+];
+
+function parseFilters(params: URLSearchParams): AthleteFilters {
+  const sportRaw = params.get('sport') ?? '';
+  const sport = (SPORTS as readonly string[]).includes(sportRaw) ? (sportRaw as Sport) : '';
+
+  const ageRaw = params.get('ageGroup') ?? '';
+  const ageGroup = (AGE_GROUPS as readonly string[]).includes(ageRaw) ? (ageRaw as AgeGroup) : '';
+
+  const sortRaw = params.get('sort') ?? 'rating_desc';
+  const sort = (VALID_SORTS as readonly string[]).includes(sortRaw)
+    ? (sortRaw as AthleteSort)
+    : 'rating_desc';
+
+  const pageNum = Number(params.get('page') ?? '1');
+  const page = Number.isInteger(pageNum) && pageNum >= 1 ? pageNum : 1;
+
+  const metricKey = sport ? (params.get('metricKey') ?? '') : '';
+  const metricValue = metricKey ? (params.get('metricValue') ?? '') : '';
+
+  return {
+    q: params.get('q') ?? '',
+    sport,
+    position: params.get('position') ?? '',
+    ageGroup,
+    location: params.get('location') ?? '',
+    graduationYear: params.get('graduationYear') ?? '',
+    metricKey,
+    metricValue,
+    sort:
+      !metricKey && (sort === 'metric_asc' || sort === 'metric_desc') ? 'rating_desc' : sort,
+    page,
+  };
+}
+
+function filtersToSearchParams(filters: AthleteFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.q.trim()) params.set('q', filters.q.trim());
+  if (filters.sport) params.set('sport', filters.sport);
+  if (filters.position) params.set('position', filters.position);
+  if (filters.ageGroup) params.set('ageGroup', filters.ageGroup);
+  if (filters.location.trim()) params.set('location', filters.location.trim());
+  if (filters.graduationYear) params.set('graduationYear', filters.graduationYear);
+  if (filters.sport && filters.metricKey) {
+    params.set('metricKey', filters.metricKey);
+    if (filters.metricValue.trim() !== '') {
+      params.set('metricValue', filters.metricValue.trim());
+    }
+  }
+  if (filters.sort !== 'rating_desc') params.set('sort', filters.sort);
+  if (filters.page > 1) params.set('page', String(filters.page));
+  return params;
+}
 
 export function DiscoverPage() {
   const { shortlistIds, compareIds, mutatingId, toggleShortlist, toggleCompare } = useCoach();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [filters, setFilters] = useState<AthleteFilters>(DEFAULT_FILTERS);
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+
+  const [searchDraft, setSearchDraft] = useState<string>(filters.q);
+  const [locationDraft, setLocationDraft] = useState<string>(filters.location);
+  const [metricValueDraft, setMetricValueDraft] = useState<string>(filters.metricValue);
+
+  const [sportsConfig, setSportsConfig] = useState<SportsConfigResponse | null>(null);
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [positions, setPositions] = useState<string[]>([]);
+  const [locations, setLocations] = useState<string[]>([]);
   const [graduationYears, setGraduationYears] = useState<number[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Load sport configs once for dynamic benchmark filter
+  useEffect(() => {
+    void api
+      .getSports()
+      .then((res) => setSportsConfig(res))
+      .catch(() => setSportsConfig(null));
+  }, []);
+
+  // Sync draft text inputs when URL changes externally (e.g., Back/Forward or Reset)
+  useEffect(() => {
+    setSearchDraft(filters.q);
+  }, [filters.q]);
+
+  useEffect(() => {
+    setLocationDraft(filters.location);
+  }, [filters.location]);
+
+  useEffect(() => {
+    setMetricValueDraft(filters.metricValue);
+  }, [filters.metricValue]);
+
+  const activeSportConfig =
+    filters.sport && sportsConfig ? sportsConfig.configs[filters.sport] : null;
+
+  const metricError = useMemo(() => {
+    if (!activeSportConfig || !filters.metricKey || metricValueDraft.trim() === '') {
+      return null;
+    }
+    const metric = activeSportConfig.metrics.find((m) => m.key === filters.metricKey);
+    if (!metric) return null;
+    const num = Number(metricValueDraft.trim());
+    if (!Number.isFinite(num)) {
+      return `Enter a valid number for ${metric.label}.`;
+    }
+    if (num < metric.min || num > metric.max) {
+      return `${metric.label} must be between ${metric.min} and ${metric.max} ${metric.unit}.`;
+    }
+    return null;
+  }, [activeSportConfig, filters.metricKey, metricValueDraft]);
+
+  const updateUrlFilters = useCallback(
+    (patch: Partial<AthleteFilters>, replace = false) => {
+      const next = { ...filters, ...patch };
+      setSearchParams(filtersToSearchParams(next), { replace });
+    },
+    [filters, setSearchParams]
+  );
+
+  // Debounce text inputs into URL params so sharing/reloading keeps exact state
+  useEffect(() => {
+    if (searchDraft === filters.q) return;
+    const timer = window.setTimeout(() => {
+      updateUrlFilters({ q: searchDraft, page: 1 }, true);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, filters.q, updateUrlFilters]);
+
+  useEffect(() => {
+    if (locationDraft === filters.location) return;
+    const timer = window.setTimeout(() => {
+      updateUrlFilters({ location: locationDraft, page: 1 }, true);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [locationDraft, filters.location, updateUrlFilters]);
+
+  useEffect(() => {
+    if (metricValueDraft === filters.metricValue) return;
+    if (metricError) return;
+    const timer = window.setTimeout(() => {
+      updateUrlFilters({ metricValue: metricValueDraft, page: 1 }, true);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [metricValueDraft, filters.metricValue, metricError, updateUrlFilters]);
 
   const loadAthletes = useCallback(async (activeFilters: AthleteFilters) => {
     setLoading(true);
@@ -40,6 +183,7 @@ export function DiscoverPage() {
       setTotal(data.pagination.total);
       setTotalPages(data.pagination.totalPages);
       setPositions(data.facets.positions);
+      setLocations(data.facets.locations ?? []);
       setGraduationYears(data.facets.graduationYears);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load athletes');
@@ -49,31 +193,32 @@ export function DiscoverPage() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadAthletes(filters);
-    }, filters.q ? 220 : 0);
-
-    return () => window.clearTimeout(timer);
-  }, [filters, loadAthletes]);
-
-  function handleFilterChange(next: Partial<AthleteFilters>): void {
-    setFilters((prev) => ({ ...prev, ...next }));
-  }
+    if (metricError) return;
+    void loadAthletes(filters);
+  }, [filters, metricError, loadAthletes]);
 
   function handleReset(): void {
-    setFilters(DEFAULT_FILTERS);
+    setSearchDraft('');
+    setLocationDraft('');
+    setMetricValueDraft('');
+    setSearchParams(new URLSearchParams());
   }
 
   const compareFull = compareIds.size >= MAX_COMPARE_ATHLETES;
+
+  const availablePositions =
+    activeSportConfig && activeSportConfig.positions.length > 0
+      ? [...activeSportConfig.positions]
+      : positions;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Discover athletes</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Athlete directory</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Browse emerging fictional prospects, build a shortlist, and compare up to{' '}
-            {MAX_COMPARE_ATHLETES} side by side.
+            Search, combine filters, set sport-specific benchmarks, and compare up to{' '}
+            {MAX_COMPARE_ATHLETES} athletes side by side.
           </p>
         </div>
         <p className="text-sm font-medium text-slate-700 tabular-nums" aria-live="polite">
@@ -83,9 +228,18 @@ export function DiscoverPage() {
 
       <FilterBar
         filters={filters}
-        positions={positions}
+        searchDraft={searchDraft}
+        locationDraft={locationDraft}
+        metricValueDraft={metricValueDraft}
+        metricError={metricError}
+        activeSportConfig={activeSportConfig}
+        positions={availablePositions}
+        locations={locations}
         graduationYears={graduationYears}
-        onChange={handleFilterChange}
+        onSearchChange={setSearchDraft}
+        onLocationChange={setLocationDraft}
+        onMetricValueChange={setMetricValueDraft}
+        onChange={(next) => updateUrlFilters(next)}
         onReset={handleReset}
       />
 
@@ -100,7 +254,7 @@ export function DiscoverPage() {
       ) : athletes.length === 0 ? (
         <EmptyState
           title="No athletes match these filters"
-          description="Try broadening your search term or resetting the sport, position, and class year filters."
+          description="Try broadening your search, adjusting the metric benchmark, or resetting filters."
           action={
             <button
               type="button"
@@ -136,7 +290,7 @@ export function DiscoverPage() {
               <button
                 type="button"
                 disabled={filters.page <= 1}
-                onClick={() => handleFilterChange({ page: filters.page - 1 })}
+                onClick={() => updateUrlFilters({ page: filters.page - 1 })}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
@@ -147,7 +301,7 @@ export function DiscoverPage() {
               <button
                 type="button"
                 disabled={filters.page >= totalPages}
-                onClick={() => handleFilterChange({ page: filters.page + 1 })}
+                onClick={() => updateUrlFilters({ page: filters.page + 1 })}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next

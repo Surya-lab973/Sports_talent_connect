@@ -37,7 +37,7 @@ export function AthleteCard({
             </Link>
           </h2>
           <p className="mt-0.5 text-sm text-slate-600">
-            {athlete.sport} · {athlete.position}
+            {athlete.sport} · {athlete.position} · {athlete.ageGroup}
           </p>
         </div>
         <RatingBadge rating={athlete.overallRating} />
@@ -51,8 +51,10 @@ export function AthleteCard({
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500">Region</dt>
-          <dd className="mt-0.5 truncate font-semibold text-slate-900">{athlete.region}</dd>
+          <dt className="text-slate-500">Location</dt>
+          <dd className="mt-0.5 truncate font-semibold text-slate-900">
+            {athlete.location || athlete.region}
+          </dd>
         </div>
         <div>
           <dt className="truncate text-slate-500">{athlete.primaryStatLabel}</dt>

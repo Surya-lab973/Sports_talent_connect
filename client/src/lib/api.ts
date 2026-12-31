@@ -164,7 +164,15 @@ export const api = {
     if (filters.q.trim()) params.set('q', filters.q.trim());
     if (filters.sport) params.set('sport', filters.sport);
     if (filters.position) params.set('position', filters.position);
+    if (filters.ageGroup) params.set('ageGroup', filters.ageGroup);
+    if (filters.location.trim()) params.set('location', filters.location.trim());
     if (filters.graduationYear) params.set('graduationYear', filters.graduationYear);
+    if (filters.sport && filters.metricKey) {
+      params.set('metricKey', filters.metricKey);
+      if (filters.metricValue.trim() !== '') {
+        params.set('metricValue', filters.metricValue.trim());
+      }
+    }
     params.set('sort', filters.sort);
     params.set('page', String(filters.page));
     params.set('limit', '12');
