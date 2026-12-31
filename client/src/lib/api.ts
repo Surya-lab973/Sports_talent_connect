@@ -11,9 +11,12 @@ import type {
   UserRole,
 } from '../types';
 
-const API_BASE_URL =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
-  'http://localhost:4000/api';
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+const API_BASE_URL = configuredApiUrl
+  ? configuredApiUrl.replace(/\/$/, '')
+  : import.meta.env.DEV
+    ? 'http://localhost:4000/api'
+    : '/api';
 
 const TOKEN_STORAGE_KEY = 'stc:v1:auth_token';
 

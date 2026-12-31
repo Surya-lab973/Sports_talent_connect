@@ -1,0 +1,13 @@
+{
+  "name": "sports-talent-connect",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "install:all": "npm --prefix client ci --include=dev && npm --prefix server ci --include=dev",
+    "build": "npm --prefix client run build && npm --prefix server run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test",
+    "seed": "npm --prefix server run seed"
+  }
+}

@@ -150,6 +150,12 @@ describe('Health & Auth Validation', () => {
     assert.equal(res.json.database, 'disconnected');
   });
 
+  it('returns JSON 404 for unknown /api routes', async () => {
+    const res = await apiFetch('/api/does-not-exist');
+    assert.equal(res.status, 404);
+    assert.equal(res.json.code, 'NOT_FOUND');
+  });
+
   it('returns all 5 sport configs from /api/sports', async () => {
     const res = await apiFetch('/api/sports');
     assert.equal(res.status, 200);
