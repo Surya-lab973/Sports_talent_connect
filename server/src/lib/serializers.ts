@@ -41,6 +41,8 @@ export interface AthleteDTO {
   primaryStatDirection: MetricDirection;
   bio: string;
   strengths: string[];
+  achievements: string[];
+  highlights: string[];
   updatedAt: string;
 }
 
@@ -96,6 +98,8 @@ export function serializeAthlete(athlete: IAthlete): AthleteDTO {
     primaryStatDirection: primary.direction,
     bio: athlete.bio,
     strengths: athlete.strengths,
+    achievements: athlete.achievements ?? [],
+    highlights: athlete.highlights ?? [],
     updatedAt: athlete.updatedAt.toISOString(),
   };
 }

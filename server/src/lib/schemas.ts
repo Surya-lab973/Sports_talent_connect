@@ -49,6 +49,14 @@ export const athleteProfileInputSchema = z
       .array(z.string().trim().min(2).max(30))
       .max(5, 'Add up to 5 strengths')
       .default([]),
+    achievements: z
+      .array(z.string().trim().min(2, 'Each achievement must be at least 2 characters').max(120))
+      .max(6, 'Add up to 6 achievements')
+      .default([]),
+    highlights: z
+      .array(z.string().trim().min(2, 'Each highlight must be at least 2 characters').max(120))
+      .max(6, 'Add up to 6 highlights')
+      .default([]),
   })
   .superRefine((data, ctx) => {
     const resolvedLocation = data.location ?? data.region;
@@ -94,6 +102,8 @@ export const athleteProfileInputSchema = z
     metrics: data.metrics,
     bio: data.bio,
     strengths: data.strengths,
+    achievements: data.achievements,
+    highlights: data.highlights,
   }));
 
 export const athleteQuerySchema = z

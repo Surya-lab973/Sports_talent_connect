@@ -515,6 +515,21 @@ const DEMO_ATHLETE_DATA: SeedAthlete = {
   strengths: ['Passing Range', 'Work Rate', 'Awareness'],
 };
 
+function buildSeedAchievements(item: SeedAthlete): string[] {
+  return [
+    `${item.graduationYear - 1} ${item.region} ${item.sport} All-Select Honor`,
+    `${item.sport} ${item.position} Performance Standout`,
+  ];
+}
+
+function buildSeedHighlights(item: SeedAthlete): string[] {
+  const firstStrength = item.strengths[0] ?? item.position;
+  return [
+    `Strong ${firstStrength.toLowerCase()} showcase in regional finals`,
+    `Consistent season progression rated ${item.overallRating}/100`,
+  ];
+}
+
 function assertValidSeedAthlete(item: SeedAthlete): void {
   if (!isValidPositionForSport(item.sport, item.position)) {
     throw new Error(`Invalid seed position "${item.position}" for ${item.sport} (${item.slug})`);
@@ -587,6 +602,8 @@ async function runSeed(): Promise<void> {
         metrics: DEMO_ATHLETE_DATA.metrics,
         bio: DEMO_ATHLETE_DATA.bio,
         strengths: DEMO_ATHLETE_DATA.strengths,
+        achievements: buildSeedAchievements(DEMO_ATHLETE_DATA),
+        highlights: buildSeedHighlights(DEMO_ATHLETE_DATA),
       },
     },
     { upsert: true, returnDocument: 'after', runValidators: true }
@@ -613,6 +630,8 @@ async function runSeed(): Promise<void> {
           metrics: item.metrics,
           bio: item.bio,
           strengths: item.strengths,
+          achievements: buildSeedAchievements(item),
+          highlights: buildSeedHighlights(item),
         },
       },
       { upsert: true, returnDocument: 'after', runValidators: true }

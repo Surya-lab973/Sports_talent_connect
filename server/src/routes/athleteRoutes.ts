@@ -13,6 +13,10 @@ import { Athlete } from '../models/Athlete.js';
 
 export const athleteRouter = Router();
 
+function cleanStringList(items: string[]): string[] {
+  return Array.from(new Set(items.map((item) => item.trim()).filter(Boolean)));
+}
+
 function buildSlug(displayName: string, userId: string): string {
   const base = displayName
     .toLowerCase()
@@ -74,9 +78,9 @@ athleteRouter.post(
       throw new HttpError(409, 'You already have an athlete profile', 'PROFILE_EXISTS');
     }
 
-    const cleanedStrengths = Array.from(
-      new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
-    );
+    const cleanedStrengths = cleanStringList(input.strengths);
+    const cleanedAchievements = cleanStringList(input.achievements);
+    const cleanedHighlights = cleanStringList(input.highlights);
 
     const athlete = await Athlete.create({
       userId: authUser.id,
@@ -97,6 +101,8 @@ athleteRouter.post(
       metrics: input.metrics,
       bio: input.bio,
       strengths: cleanedStrengths,
+      achievements: cleanedAchievements,
+      highlights: cleanedHighlights,
     });
 
     res.status(201).json({ athlete: serializeAthlete(athlete) });
@@ -131,9 +137,9 @@ athleteRouter.put(
     }
 
     const input = athleteProfileInputSchema.parse(req.body);
-    const cleanedStrengths = Array.from(
-      new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
-    );
+    const cleanedStrengths = cleanStringList(input.strengths);
+    const cleanedAchievements = cleanStringList(input.achievements);
+    const cleanedHighlights = cleanStringList(input.highlights);
 
     const profile = await Athlete.findOneAndUpdate(
       { userId: authUser.id },
@@ -155,6 +161,8 @@ athleteRouter.put(
           metrics: input.metrics,
           bio: input.bio,
           strengths: cleanedStrengths,
+          achievements: cleanedAchievements,
+          highlights: cleanedHighlights,
         },
         $setOnInsert: {
           userId: authUser.id,
@@ -214,9 +222,9 @@ athleteRouter.put(
       throw new HttpError(403, 'You can only update your own athlete profile', 'FORBIDDEN');
     }
 
-    const cleanedStrengths = Array.from(
-      new Set(input.strengths.map((s) => s.trim()).filter(Boolean))
-    );
+    const cleanedStrengths = cleanStringList(input.strengths);
+    const cleanedAchievements = cleanStringList(input.achievements);
+    const cleanedHighlights = cleanStringList(input.highlights);
 
     const updated = await Athlete.findByIdAndUpdate(
       athleteId,
@@ -238,6 +246,8 @@ athleteRouter.put(
           metrics: input.metrics,
           bio: input.bio,
           strengths: cleanedStrengths,
+          achievements: cleanedAchievements,
+          highlights: cleanedHighlights,
         },
       },
       { returnDocument: 'after', runValidators: true }

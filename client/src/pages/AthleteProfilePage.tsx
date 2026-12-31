@@ -38,6 +38,8 @@ function createInitialForm(
       metrics: { ...profile.metrics },
       bio: profile.bio,
       strengths: profile.strengths,
+      achievements: profile.achievements ?? [],
+      highlights: profile.highlights ?? [],
     };
   }
 
@@ -61,6 +63,8 @@ function createInitialForm(
     metrics: {},
     bio: '',
     strengths: [],
+    achievements: [],
+    highlights: [],
   };
 }
 
@@ -76,8 +80,16 @@ function validateForm(
   form: AthleteProfileInput,
   metricInputs: Record<string, string>,
   strengthsText: string,
+  achievementsText: string,
+  highlightsText: string,
   sportConfig: SportConfig
-): { errors: FieldErrors; parsedMetrics: Record<string, number>; parsedStrengths: string[] } {
+): {
+  errors: FieldErrors;
+  parsedMetrics: Record<string, number>;
+  parsedStrengths: string[];
+  parsedAchievements: string[];
+  parsedHighlights: string[];
+} {
   const errors: FieldErrors = {};
 
   if (form.displayName.trim().length < 2 || form.displayName.trim().length > 80) {
@@ -153,7 +165,35 @@ function validateForm(
     errors.strengths = 'Each strength must be between 2 and 30 characters.';
   }
 
-  return { errors, parsedMetrics, parsedStrengths };
+  const parsedAchievements = achievementsText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (parsedAchievements.length > 6) {
+    errors.achievements = 'Add up to 6 achievements.';
+  } else if (parsedAchievements.some((item) => item.length < 2 || item.length > 120)) {
+    errors.achievements = 'Each achievement must be between 2 and 120 characters.';
+  }
+
+  const parsedHighlights = highlightsText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (parsedHighlights.length > 6) {
+    errors.highlights = 'Add up to 6 highlights.';
+  } else if (parsedHighlights.some((item) => item.length < 2 || item.length > 120)) {
+    errors.highlights = 'Each highlight must be between 2 and 120 characters.';
+  }
+
+  return {
+    errors,
+    parsedMetrics,
+    parsedStrengths,
+    parsedAchievements,
+    parsedHighlights,
+  };
 }
 
 function inputClass(hasError: boolean): string {
@@ -179,6 +219,8 @@ export function AthleteProfilePage() {
   const [form, setForm] = useState<AthleteProfileInput | null>(null);
   const [metricInputs, setMetricInputs] = useState<Record<string, string>>({});
   const [strengthsText, setStrengthsText] = useState<string>('');
+  const [achievementsText, setAchievementsText] = useState<string>('');
+  const [highlightsText, setHighlightsText] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -197,6 +239,8 @@ export function AthleteProfilePage() {
       setForm(initial);
       setMetricInputs(toMetricInputs(initial.metrics));
       setStrengthsText((profileRes.athlete?.strengths ?? []).join(', '));
+      setAchievementsText((profileRes.athlete?.achievements ?? []).join('\n'));
+      setHighlightsText((profileRes.athlete?.highlights ?? []).join('\n'));
       setFieldErrors({});
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load profile editor');
@@ -264,10 +308,18 @@ export function AthleteProfilePage() {
     setSavedMessage(null);
 
     const activeConfig = sportsConfig.configs[form.sport];
-    const { errors, parsedMetrics, parsedStrengths } = validateForm(
+    const {
+      errors,
+      parsedMetrics,
+      parsedStrengths,
+      parsedAchievements,
+      parsedHighlights,
+    } = validateForm(
       form,
       metricInputs,
       strengthsText,
+      achievementsText,
+      highlightsText,
       activeConfig
     );
 
@@ -287,6 +339,8 @@ export function AthleteProfilePage() {
       bio: form.bio.trim(),
       metrics: parsedMetrics,
       strengths: parsedStrengths,
+      achievements: parsedAchievements,
+      highlights: parsedHighlights,
     };
 
     try {
@@ -297,6 +351,8 @@ export function AthleteProfilePage() {
       setForm(createInitialForm(user?.name ?? '', data.athlete, sportsConfig));
       setMetricInputs(toMetricInputs(data.athlete.metrics));
       setStrengthsText(data.athlete.strengths.join(', '));
+      setAchievementsText(data.athlete.achievements.join('\n'));
+      setHighlightsText(data.athlete.highlights.join('\n'));
       setSavedMessage(
         athleteProfile
           ? 'Your athlete profile has been updated.'
@@ -661,6 +717,54 @@ export function AthleteProfilePage() {
             className={inputClass(Boolean(fieldErrors.strengths))}
           />
           <FieldError id="err-strengths" message={fieldErrors.strengths} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="profile-achievements"
+              className="block text-sm font-medium text-slate-800"
+            >
+              Achievements (one per line, up to 6)
+            </label>
+            <textarea
+              id="profile-achievements"
+              rows={3}
+              placeholder="2026 Regional Championship Winner&#10;All-District First Team"
+              value={achievementsText}
+              aria-invalid={Boolean(fieldErrors.achievements)}
+              aria-describedby={fieldErrors.achievements ? 'err-achievements' : undefined}
+              onChange={(e) => {
+                setAchievementsText(e.target.value);
+                clearError('achievements');
+              }}
+              className={inputClass(Boolean(fieldErrors.achievements))}
+            />
+            <FieldError id="err-achievements" message={fieldErrors.achievements} />
+          </div>
+
+          <div>
+            <label
+              htmlFor="profile-highlights"
+              className="block text-sm font-medium text-slate-800"
+            >
+              Highlights (one per line, up to 6)
+            </label>
+            <textarea
+              id="profile-highlights"
+              rows={3}
+              placeholder="Game-winning assist in semifinal&#10;Personal best sprint in windy final"
+              value={highlightsText}
+              aria-invalid={Boolean(fieldErrors.highlights)}
+              aria-describedby={fieldErrors.highlights ? 'err-highlights' : undefined}
+              onChange={(e) => {
+                setHighlightsText(e.target.value);
+                clearError('highlights');
+              }}
+              className={inputClass(Boolean(fieldErrors.highlights))}
+            />
+            <FieldError id="err-highlights" message={fieldErrors.highlights} />
+          </div>
         </div>
 
         <div className="flex flex-wrap justify-end gap-3">

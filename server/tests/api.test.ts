@@ -64,6 +64,8 @@ function makeAthleteDoc(overrides: Record<string, unknown> = {}) {
     ]),
     bio: 'Composed floor general with sharp reads and quick first step.',
     strengths: ['Court Vision', 'Ball Handling'],
+    achievements: ['2026 Midwest All-Select Guard'],
+    highlights: ['Triple-double in regional semifinal'],
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -92,6 +94,8 @@ const VALID_ATHLETE_PAYLOAD = {
   },
   bio: 'Composed floor general with sharp reads and quick first step.',
   strengths: ['Court Vision', 'Ball Handling'],
+  achievements: ['2026 Midwest All-Select Guard'],
+  highlights: ['Triple-double in regional semifinal'],
 };
 
 let server: http.Server;
@@ -311,6 +315,26 @@ describe('Athlete API Validation & Permissions', () => {
       body: { ...VALID_ATHLETE_PAYLOAD, ageGroup: 'U99' },
     });
     assert.equal(badAge.status, 400);
+
+    const tooManyAchievements = await apiFetch('/api/athletes', {
+      method: 'POST',
+      token: athleteToken,
+      body: {
+        ...VALID_ATHLETE_PAYLOAD,
+        achievements: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'],
+      },
+    });
+    assert.equal(tooManyAchievements.status, 400);
+
+    const shortHighlight = await apiFetch('/api/athletes', {
+      method: 'POST',
+      token: athleteToken,
+      body: {
+        ...VALID_ATHLETE_PAYLOAD,
+        highlights: ['x'],
+      },
+    });
+    assert.equal(shortHighlight.status, 400);
   });
 
   it('rejects invalid ObjectId parameter with 400', async () => {

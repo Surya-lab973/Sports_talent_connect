@@ -66,6 +66,8 @@ export interface Athlete {
   primaryStatDirection: MetricDirection;
   bio: string;
   strengths: string[];
+  achievements: string[];
+  highlights: string[];
   updatedAt: string;
 }
 
@@ -86,6 +88,8 @@ export interface AthleteProfileInput {
   metrics: Record<string, number>;
   bio: string;
   strengths: string[];
+  achievements: string[];
+  highlights: string[];
 }
 
 export type AthleteSort =

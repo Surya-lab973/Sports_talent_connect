@@ -242,6 +242,34 @@ export function AthleteDetailPage() {
             <MetricBar label="Tactical IQ" value={athlete.tacticalScore} />
           </div>
         </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-6 border-t border-slate-100 pt-6 md:grid-cols-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Achievements</h2>
+            {athlete.achievements.length > 0 ? (
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
+                {athlete.achievements.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">No achievements listed yet.</p>
+            )}
+          </div>
+
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Highlights</h2>
+            {athlete.highlights.length > 0 ? (
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
+                {athlete.highlights.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">No highlights listed yet.</p>
+            )}
+          </div>
+        </div>
       </section>
     </div>
   );

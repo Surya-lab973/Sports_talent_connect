@@ -59,6 +59,8 @@ export interface IAthlete extends Document {
   metrics: Map<string, number>;
   bio: string;
   strengths: string[];
+  achievements: string[];
+  highlights: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -133,6 +135,26 @@ const athleteSchema = new Schema<IAthlete>(
     strengths: {
       type: [{ type: String, trim: true, maxlength: 30 }],
       default: [],
+    },
+    achievements: {
+      type: [{ type: String, trim: true, maxlength: 120 }],
+      default: [],
+      validate: {
+        validator(value: string[]): boolean {
+          return value.length <= 6;
+        },
+        message: 'Add up to 6 achievements',
+      },
+    },
+    highlights: {
+      type: [{ type: String, trim: true, maxlength: 120 }],
+      default: [],
+      validate: {
+        validator(value: string[]): boolean {
+          return value.length <= 6;
+        },
+        message: 'Add up to 6 highlights',
+      },
     },
   },
   { timestamps: true }
