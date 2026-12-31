@@ -550,7 +550,7 @@ async function runSeed(): Promise<void> {
         role: 'coach',
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   const demoAthleteUser = await User.findOneAndUpdate(
@@ -563,7 +563,7 @@ async function runSeed(): Promise<void> {
         role: 'athlete',
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   await Athlete.findOneAndUpdate(
@@ -589,7 +589,7 @@ async function runSeed(): Promise<void> {
         strengths: DEMO_ATHLETE_DATA.strengths,
       },
     },
-    { upsert: true, new: true, runValidators: true }
+    { upsert: true, returnDocument: 'after', runValidators: true }
   );
 
   for (const item of FICTIONAL_ATHLETES) {
@@ -615,7 +615,7 @@ async function runSeed(): Promise<void> {
           strengths: item.strengths,
         },
       },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
   }
 

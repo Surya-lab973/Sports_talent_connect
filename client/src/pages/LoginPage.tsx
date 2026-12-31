@@ -3,6 +3,21 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+interface LoginFieldErrors {
+  email?: string;
+  password?: string;
+}
+
+function inputClass(hasError: boolean): string {
+  return `mt-1 min-h-11 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:outline-none sm:min-h-0 ${
+    hasError
+      ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-600/20'
+      : 'border-slate-300 bg-white focus:border-teal-700 focus:ring-teal-700/20'
+  }`;
+}
+
 export function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -11,17 +26,48 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
 
   if (user) {
     return <Navigate to={user.role === 'coach' ? '/discover' : '/profile'} replace />;
   }
 
+  function clearFieldError(field: keyof LoginFieldErrors): void {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (error) setError(null);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setError(null);
+
+    const trimmedEmail = email.trim();
+    const errors: LoginFieldErrors = {};
+
+    if (!trimmedEmail) {
+      errors.email = 'Enter your email address.';
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      errors.email = 'Enter a valid email address (e.g. name@example.com).';
+    }
+
+    if (!password) {
+      errors.password = 'Enter your password.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setFieldErrors({});
     setSubmitting(true);
     try {
-      const signedInUser = await login(email.trim(), password);
+      const signedInUser = await login(trimmedEmail, password);
       navigate(signedInUser.role === 'coach' ? '/discover' : '/profile', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -51,7 +97,7 @@ export function LoginPage() {
           </div>
         ) : null}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
+        <form noValidate onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-slate-800">
               Email address
@@ -60,11 +106,24 @@ export function LoginPage() {
               id="login-email"
               type="email"
               autoComplete="email"
-              required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError('email');
+              }}
+              className={inputClass(Boolean(fieldErrors.email))}
             />
+            {fieldErrors.email ? (
+              <p
+                id="login-email-error"
+                role="alert"
+                className="mt-1 text-xs font-medium text-red-700"
+              >
+                {fieldErrors.email}
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -75,27 +134,40 @@ export function LoginPage() {
               id="login-password"
               type="password"
               autoComplete="current-password"
-              required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError('password');
+              }}
+              className={inputClass(Boolean(fieldErrors.password))}
             />
+            {fieldErrors.password ? (
+              <p
+                id="login-password-error"
+                role="alert"
+                className="mt-1 text-xs font-medium text-red-700"
+              >
+                {fieldErrors.password}
+              </p>
+            ) : null}
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
           >
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-3 text-center text-sm text-slate-600">
           Need an account?{' '}
           <Link
             to="/register"
-            className="rounded font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="inline-flex min-h-11 items-center rounded px-1 font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-0"
           >
             Create one
           </Link>

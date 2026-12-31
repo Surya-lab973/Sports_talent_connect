@@ -81,7 +81,7 @@ shortlistRouter.patch(
     const entry = await Shortlist.findOneAndUpdate(
       { coachId: authUser.id, athleteId },
       { $set: { note: input.note } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate<{ athleteId: IAthlete }>('athleteId');
 
     if (!entry || !isPopulatedAthlete(entry.athleteId)) {

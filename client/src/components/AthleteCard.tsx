@@ -43,7 +43,7 @@ export function AthleteCard({
         <RatingBadge rating={athlete.overallRating} />
       </div>
 
-      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-slate-50 px-3 py-2 text-xs sm:grid-cols-3">
         <div>
           <dt className="text-slate-500">Class</dt>
           <dd className="mt-0.5 font-semibold text-slate-900 tabular-nums">
@@ -52,12 +52,12 @@ export function AthleteCard({
         </div>
         <div>
           <dt className="text-slate-500">Location</dt>
-          <dd className="mt-0.5 truncate font-semibold text-slate-900">
+          <dd className="mt-0.5 font-semibold text-slate-900">
             {athlete.location || athlete.region}
           </dd>
         </div>
-        <div>
-          <dt className="truncate text-slate-500">{athlete.primaryStatLabel}</dt>
+        <div className="col-span-2 sm:col-span-1">
+          <dt className="leading-tight text-slate-500">{athlete.primaryStatLabel}</dt>
           <dd className="mt-0.5 font-semibold text-slate-900 tabular-nums">
             {athlete.primaryStatValue} {athlete.primaryStatUnit}
           </dd>
@@ -88,7 +88,7 @@ export function AthleteCard({
               ? `Remove ${athlete.displayName} from shortlist`
               : `Shortlist ${athlete.displayName}`
           }
-          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 ${
             isShortlisted
               ? 'bg-teal-700 text-white hover:bg-teal-800'
               : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
@@ -110,7 +110,7 @@ export function AthleteCard({
                 ? `Comparison list full for ${athlete.displayName}`
                 : `Add ${athlete.displayName} to comparison`
           }
-          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 ${
             isCompared
               ? 'bg-slate-900 text-white hover:bg-slate-800'
               : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'

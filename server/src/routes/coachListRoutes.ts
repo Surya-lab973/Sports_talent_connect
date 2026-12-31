@@ -78,7 +78,7 @@ coachListRouter.post(
     await Shortlist.findOneAndUpdate(
       { coachId: authUser.id, athleteId },
       { $setOnInsert: { coachId: authUser.id, athleteId, note: '' } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     const result = await getHydratedList(authUser.id);
@@ -145,7 +145,7 @@ coachListRouter.post(
     await CompareList.findOneAndUpdate(
       { coachId: authUser.id },
       { $addToSet: { athletes: athleteId } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     const result = await getHydratedList(authUser.id);
@@ -166,7 +166,7 @@ coachListRouter.delete(
     await CompareList.findOneAndUpdate(
       { coachId: authUser.id },
       { $pull: { athletes: athleteId } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     const result = await getHydratedList(authUser.id);
@@ -185,7 +185,7 @@ coachListRouter.delete(
     await CompareList.findOneAndUpdate(
       { coachId: authUser.id },
       { $set: { athletes: [] } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     const result = await getHydratedList(authUser.id);

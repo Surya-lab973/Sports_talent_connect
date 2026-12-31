@@ -161,7 +161,7 @@ athleteRouter.put(
           slug: buildSlug(input.displayName, authUser.id),
         },
       },
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: 'after', upsert: true, runValidators: true }
     );
 
     res.status(200).json({ athlete: serializeAthlete(profile) });
@@ -240,7 +240,7 @@ athleteRouter.put(
           strengths: cleanedStrengths,
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {

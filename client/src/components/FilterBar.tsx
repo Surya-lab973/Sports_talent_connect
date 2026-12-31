@@ -318,7 +318,8 @@ export function FilterBar({
                   </p>
                 ) : (
                   <p id="filter-metric-hint" className="mt-1 text-[11px] text-slate-500">
-                    Pick a {activeSportConfig.label} metric to filter by benchmark.
+                    Pick {/^[aeiou]/i.test(activeSportConfig.label) ? 'an' : 'a'}{' '}
+                    {activeSportConfig.label} metric to filter by benchmark.
                   </p>
                 )}
               </div>

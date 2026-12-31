@@ -5,7 +5,7 @@ import { MetricBar, RatingBadge } from '../components/RatingBadge';
 import { ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { useCoach } from '../context/CoachContext';
-import { api } from '../lib/api';
+import { ApiError, api } from '../lib/api';
 import { MAX_COMPARE_ATHLETES, type Athlete, type SportConfig } from '../types';
 
 export function AthleteDetailPage() {
@@ -17,16 +17,19 @@ export function AthleteDetailPage() {
   const [sportConfig, setSportConfig] = useState<SportConfig | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const loadAthlete = useCallback(async () => {
     if (!id) {
       setError('Athlete identifier is missing.');
+      setErrorStatus(400);
       setLoading(false);
       return;
     }
 
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     try {
       const [athleteRes, sportsRes] = await Promise.all([
         api.getAthleteById(id),
@@ -36,6 +39,7 @@ export function AthleteDetailPage() {
       setSportConfig(sportsRes?.configs[athleteRes.athlete.sport] ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load athlete profile');
+      setErrorStatus(err instanceof ApiError ? err.status : null);
     } finally {
       setLoading(false);
     }
@@ -63,9 +67,11 @@ export function AthleteDetailPage() {
           {backLabel}
         </Link>
         <ErrorState
-          title="Athlete profile unavailable"
+          title={errorStatus === 403 ? 'Access denied' : 'Athlete profile unavailable'}
           message={error ?? 'This athlete could not be found.'}
-          onRetry={() => void loadAthlete()}
+          onRetry={
+            errorStatus === 403 || errorStatus === 404 ? undefined : () => void loadAthlete()
+          }
         />
       </div>
     );

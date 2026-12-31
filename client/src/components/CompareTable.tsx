@@ -160,12 +160,12 @@ export function CompareTable({
             <>
               <tr className="bg-slate-50/70">
                 <th
-                  scope="colgroup"
-                  colSpan={athletes.length + 1}
-                  className="px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
+                  scope="row"
+                  className="sticky left-0 z-10 bg-slate-50 px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
                 >
                   {sameSportConfig.label} metrics
                 </th>
+                <td colSpan={athletes.length} className="bg-slate-50/70 px-4 py-2" />
               </tr>
               {sameSportConfig.metrics.map((metric) => {
                 const numericValues = athletes
@@ -224,12 +224,12 @@ export function CompareTable({
 
           <tr className="bg-slate-50/70">
             <th
-              scope="colgroup"
-              colSpan={athletes.length + 1}
-              className="px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
+              scope="row"
+              className="sticky left-0 z-10 bg-slate-50 px-4 py-2 text-[11px] font-semibold tracking-wider text-slate-600 uppercase"
             >
               Common fields
             </th>
+            <td colSpan={athletes.length} className="bg-slate-50/70 px-4 py-2" />
           </tr>
 
           {COMMON_NUMERIC_ROWS.map((row) => {
