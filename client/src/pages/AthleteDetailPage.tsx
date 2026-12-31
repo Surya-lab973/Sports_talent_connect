@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeftIcon, BookmarkIcon, ScaleIcon } from '../components/Icons';
+import { MetricBar, RatingBadge } from '../components/RatingBadge';
+import { ErrorState, LoadingState } from '../components/StatusViews';
+import { useAuth } from '../context/AuthContext';
+import { useCoach } from '../context/CoachContext';
+import { api } from '../lib/api';
+import { MAX_COMPARE_ATHLETES, type Athlete } from '../types';
+
+export function AthleteDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { shortlistIds, compareIds, mutatingId, toggleShortlist, toggleCompare } = useCoach();
+
+  const [athlete, setAthlete] = useState<Athlete | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadAthlete = useCallback(async () => {
+    if (!id) {
+      setError('Athlete identifier is missing.');
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.getAthleteById(id);
+      setAthlete(data.athlete);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load athlete profile');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadAthlete();
+  }, [loadAthlete]);
+
+  const backTo = user?.role === 'coach' ? '/discover' : '/profile';
+  const backLabel = user?.role === 'coach' ? 'Back to Discover' : 'Back to My Profile';
+
+  if (loading) {
+    return <LoadingState message="Loading athlete profile…" />;
+  }
+
+  if (error || !athlete) {
+    return (
+      <div className="space-y-4">
+        <Link
+          to={backTo}
+          className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        >
+          <ArrowLeftIcon className="h-4 w-4" />
+          {backLabel}
+        </Link>
+        <ErrorState
+          title="Athlete profile unavailable"
+          message={error ?? 'This athlete could not be found.'}
+          onRetry={() => void loadAthlete()}
+        />
+      </div>
+    );
+  }
+
+  const isCoach = user?.role === 'coach';
+  const isShortlisted = shortlistIds.has(athlete.id);
+  const isCompared = compareIds.has(athlete.id);
+  const compareFull = compareIds.size >= MAX_COMPARE_ATHLETES;
+  const busy = mutatingId === athlete.id;
+
+  return (
+    <div className="space-y-5">
+      <Link
+        to={backTo}
+        className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+      >
+        <ArrowLeftIcon className="h-4 w-4" />
+        {backLabel}
+      </Link>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                {athlete.displayName}
+              </h1>
+              <RatingBadge rating={athlete.overallRating} />
+            </div>
+            <p className="mt-1 text-sm text-slate-600">
+              {athlete.sport} · {athlete.position} · Class of {athlete.graduationYear} ·{' '}
+              {athlete.region}
+            </p>
+          </div>
+
+          {isCoach ? (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={isShortlisted}
+                onClick={() => void toggleShortlist(athlete)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60 ${
+                  isShortlisted
+                    ? 'bg-teal-700 text-white hover:bg-teal-800'
+                    : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <BookmarkIcon className="h-4 w-4" filled={isShortlisted} />
+                {isShortlisted ? 'Shortlisted' : 'Add to shortlist'}
+              </button>
+              <button
+                type="button"
+                disabled={busy || (!isCompared && compareFull)}
+                aria-pressed={isCompared}
+                onClick={() => void toggleCompare(athlete)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60 ${
+                  isCompared
+                    ? 'bg-slate-900 text-white hover:bg-slate-800'
+                    : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <ScaleIcon className="h-4 w-4" />
+                {isCompared ? 'Comparing' : compareFull ? 'Compare full' : 'Compare'}
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-xs text-slate-500">{athlete.primaryStatLabel}</dt>
+            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+              {athlete.primaryStatValue} {athlete.primaryStatUnit}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Height</dt>
+            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+              {athlete.heightCm} cm
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Weight</dt>
+            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+              {athlete.weightKg} kg
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Class year</dt>
+            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+              {athlete.graduationYear}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Scouting summary</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700">{athlete.bio}</p>
+
+            <h3 className="mt-5 text-sm font-semibold text-slate-900">Key strengths</h3>
+            {athlete.strengths.length > 0 ? (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {athlete.strengths.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-md bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 ring-1 ring-inset ring-teal-600/20"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">No strengths listed yet.</p>
+            )}
+          </div>
+
+          <div className="space-y-3.5">
+            <h2 className="text-base font-semibold text-slate-900">Performance scores</h2>
+            <MetricBar label="Speed" value={athlete.speedScore} />
+            <MetricBar label="Agility" value={athlete.agilityScore} />
+            <MetricBar label="Endurance" value={athlete.enduranceScore} />
+            <MetricBar label="Tactical IQ" value={athlete.tacticalScore} />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
