@@ -69,6 +69,9 @@ export function Layout() {
               aria-label="Main navigation"
               className="flex w-full items-center gap-1 overflow-x-auto border-t border-slate-100 pt-2 sm:w-auto sm:border-t-0 sm:pt-0"
             >
+              <NavLink to="/" end className={navLinkClass}>
+                Home
+              </NavLink>
               {user.role === 'coach' ? (
                 <>
                   <NavLink to="/discover" className={navLinkClass}>

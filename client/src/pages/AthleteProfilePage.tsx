@@ -3,15 +3,30 @@ import { Link } from 'react-router-dom';
 import { ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, api } from '../lib/api';
-import { SPORTS, type Athlete, type AthleteProfileInput, type Sport } from '../types';
+import {
+  AGE_GROUPS,
+  type AgeGroup,
+  type Athlete,
+  type AthleteProfileInput,
+  type Sport,
+  type SportConfig,
+  type SportsConfigResponse,
+} from '../types';
 
-function createInitialForm(displayName: string, profile: Athlete | null): AthleteProfileInput {
+type FieldErrors = Record<string, string>;
+
+function createInitialForm(
+  displayName: string,
+  profile: Athlete | null,
+  configs: SportsConfigResponse
+): AthleteProfileInput {
   if (profile) {
     return {
       displayName: profile.displayName,
       sport: profile.sport,
       position: profile.position,
-      region: profile.region,
+      ageGroup: profile.ageGroup,
+      location: profile.location,
       graduationYear: profile.graduationYear,
       heightCm: profile.heightCm,
       weightKg: profile.weightKg,
@@ -20,17 +35,21 @@ function createInitialForm(displayName: string, profile: Athlete | null): Athlet
       agilityScore: profile.agilityScore,
       enduranceScore: profile.enduranceScore,
       tacticalScore: profile.tacticalScore,
-      metrics: profile.metrics,
+      metrics: { ...profile.metrics },
       bio: profile.bio,
       strengths: profile.strengths,
     };
   }
 
+  const defaultSport: Sport = configs.sports[0] ?? 'Football';
+  const defaultPosition = configs.configs[defaultSport].positions[0] ?? 'Midfielder';
+
   return {
     displayName,
-    sport: 'Football',
-    position: 'Midfielder',
-    region: '',
+    sport: defaultSport,
+    position: defaultPosition,
+    ageGroup: 'U18',
+    location: '',
     graduationYear: 2027,
     heightCm: 178,
     weightKg: 70,
@@ -45,68 +64,180 @@ function createInitialForm(displayName: string, profile: Athlete | null): Athlet
   };
 }
 
+function toMetricInputs(metrics: Record<string, number>): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(metrics)) {
+    result[key] = String(value);
+  }
+  return result;
+}
+
+function validateForm(
+  form: AthleteProfileInput,
+  metricInputs: Record<string, string>,
+  strengthsText: string,
+  sportConfig: SportConfig
+): { errors: FieldErrors; parsedMetrics: Record<string, number>; parsedStrengths: string[] } {
+  const errors: FieldErrors = {};
+
+  if (form.displayName.trim().length < 2 || form.displayName.trim().length > 80) {
+    errors.displayName = 'Display name must be between 2 and 80 characters.';
+  }
+
+  if (!sportConfig.positions.includes(form.position)) {
+    errors.position = `Select a valid position for ${sportConfig.label}.`;
+  }
+
+  if (form.location.trim().length < 2 || form.location.trim().length > 80) {
+    errors.location = 'Location must be between 2 and 80 characters.';
+  }
+
+  if (
+    !Number.isInteger(form.graduationYear) ||
+    form.graduationYear < 2025 ||
+    form.graduationYear > 2035
+  ) {
+    errors.graduationYear = 'Graduation year must be between 2025 and 2035.';
+  }
+
+  if (!Number.isFinite(form.heightCm) || form.heightCm < 120 || form.heightCm > 240) {
+    errors.heightCm = 'Height must be between 120 and 240 cm.';
+  }
+
+  if (!Number.isFinite(form.weightKg) || form.weightKg < 30 || form.weightKg > 160) {
+    errors.weightKg = 'Weight must be between 30 and 160 kg.';
+  }
+
+  const scoreFields = [
+    ['overallRating', 'Overall rating'],
+    ['speedScore', 'Speed score'],
+    ['agilityScore', 'Agility score'],
+    ['enduranceScore', 'Endurance score'],
+    ['tacticalScore', 'Tactical IQ'],
+  ] as const;
+
+  for (const [key, label] of scoreFields) {
+    const val = form[key];
+    if (!Number.isInteger(val) || val < 1 || val > 100) {
+      errors[key] = `${label} must be a whole number from 1 to 100.`;
+    }
+  }
+
+  const parsedMetrics: Record<string, number> = {};
+  for (const metric of sportConfig.metrics) {
+    const raw = (metricInputs[metric.key] ?? '').trim();
+    if (!raw) continue;
+    const num = Number(raw);
+    if (!Number.isFinite(num)) {
+      errors[`metrics.${metric.key}`] = `Enter a valid number for ${metric.label}.`;
+    } else if (num < metric.min || num > metric.max) {
+      errors[`metrics.${metric.key}`] =
+        `${metric.label} must be between ${metric.min} and ${metric.max} ${metric.unit}.`;
+    } else {
+      parsedMetrics[metric.key] = num;
+    }
+  }
+
+  if (form.bio.trim().length < 10 || form.bio.trim().length > 500) {
+    errors.bio = 'Scouting bio must be between 10 and 500 characters.';
+  }
+
+  const parsedStrengths = strengthsText
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (parsedStrengths.length > 5) {
+    errors.strengths = 'Add up to 5 strengths.';
+  } else if (parsedStrengths.some((tag) => tag.length < 2 || tag.length > 30)) {
+    errors.strengths = 'Each strength must be between 2 and 30 characters.';
+  }
+
+  return { errors, parsedMetrics, parsedStrengths };
+}
+
+function inputClass(hasError: boolean): string {
+  return `mt-1 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:outline-none ${
+    hasError
+      ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-600/20'
+      : 'border-slate-300 bg-white focus:border-teal-700 focus:ring-teal-700/20'
+  }`;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="mt-1 text-xs font-medium text-red-700">
+      {message}
+    </p>
+  );
+}
+
 export function AthleteProfilePage() {
   const { user, athleteProfile, setAthleteProfile } = useAuth();
-  const [form, setForm] = useState<AthleteProfileInput>(() =>
-    createInitialForm(user?.name ?? '', athleteProfile)
-  );
-  const [strengthsText, setStrengthsText] = useState(() =>
-    (athleteProfile?.strengths ?? []).join(', ')
-  );
+  const [sportsConfig, setSportsConfig] = useState<SportsConfigResponse | null>(null);
+  const [form, setForm] = useState<AthleteProfileInput | null>(null);
+  const [metricInputs, setMetricInputs] = useState<Record<string, string>>({});
+  const [strengthsText, setStrengthsText] = useState<string>('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
-  const fetchProfile = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await api.getMyProfile();
-      setAthleteProfile(data.athlete);
-      setForm(createInitialForm(user?.name ?? '', data.athlete));
-      setStrengthsText((data.athlete?.strengths ?? []).join(', '));
+      const [configRes, profileRes] = await Promise.all([api.getSports(), api.getMyProfile()]);
+      setSportsConfig(configRes);
+      setAthleteProfile(profileRes.athlete);
+      const initial = createInitialForm(user?.name ?? '', profileRes.athlete, configRes);
+      setForm(initial);
+      setMetricInputs(toMetricInputs(initial.metrics));
+      setStrengthsText((profileRes.athlete?.strengths ?? []).join(', '));
+      setFieldErrors({});
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Could not load your profile');
+      setLoadError(err instanceof Error ? err.message : 'Could not load profile editor');
     } finally {
       setLoading(false);
     }
   }, [setAthleteProfile, user?.name]);
 
   useEffect(() => {
-    void fetchProfile();
-  }, [fetchProfile]);
+    void loadData();
+  }, [loadData]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    setSaving(true);
-    setSaveError(null);
-    setSavedMessage(null);
+  function clearError(field: string): void {
+    setFieldErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
 
-    const parsedStrengths = strengthsText
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, 5);
-
-    try {
-      const data = await api.saveMyProfile({
-        ...form,
-        strengths: parsedStrengths,
-      });
-      setAthleteProfile(data.athlete);
-      setStrengthsText(data.athlete.strengths.join(', '));
-      setSavedMessage('Your athlete profile has been saved.');
-    } catch (err) {
-      if (err instanceof ApiError && err.details.length > 0) {
-        setSaveError(err.details.map((d) => `${d.field}: ${d.message}`).join(' · '));
-      } else {
-        setSaveError(err instanceof Error ? err.message : 'Unable to save profile');
+  function handleSportChange(nextSport: Sport): void {
+    if (!sportsConfig || !form) return;
+    const nextConfig = sportsConfig.configs[nextSport];
+    setForm({
+      ...form,
+      sport: nextSport,
+      position: nextConfig.positions[0] ?? '',
+      metrics: {},
+    });
+    setMetricInputs({});
+    setFieldErrors((prev) => {
+      const next: FieldErrors = {};
+      for (const [key, val] of Object.entries(prev)) {
+        if (!key.startsWith('metrics.') && key !== 'position') {
+          next[key] = val;
+        }
       }
-    } finally {
-      setSaving(false);
-    }
+      return next;
+    });
+    setSavedMessage(null);
   }
 
   function updateNumber(
@@ -121,30 +252,98 @@ export function AthleteProfilePage() {
       | 'tacticalScore',
     value: string
   ): void {
-    setForm((prev) => ({ ...prev, [field]: Number(value) }));
+    setForm((prev) => (prev ? { ...prev, [field]: Number(value) } : prev));
+    clearError(field);
   }
 
-  if (loading) {
-    return <LoadingState message="Loading your athlete profile…" />;
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!form || !sportsConfig) return;
+
+    setSaveError(null);
+    setSavedMessage(null);
+
+    const activeConfig = sportsConfig.configs[form.sport];
+    const { errors, parsedMetrics, parsedStrengths } = validateForm(
+      form,
+      metricInputs,
+      strengthsText,
+      activeConfig
+    );
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSaveError('Please fix the highlighted fields before saving.');
+      return;
+    }
+
+    setFieldErrors({});
+    setSaving(true);
+
+    const payload: AthleteProfileInput = {
+      ...form,
+      displayName: form.displayName.trim(),
+      location: form.location.trim(),
+      bio: form.bio.trim(),
+      metrics: parsedMetrics,
+      strengths: parsedStrengths,
+    };
+
+    try {
+      const data = athleteProfile
+        ? await api.updateAthlete(athleteProfile.id, payload)
+        : await api.createAthlete(payload);
+      setAthleteProfile(data.athlete);
+      setForm(createInitialForm(user?.name ?? '', data.athlete, sportsConfig));
+      setMetricInputs(toMetricInputs(data.athlete.metrics));
+      setStrengthsText(data.athlete.strengths.join(', '));
+      setSavedMessage(
+        athleteProfile
+          ? 'Your athlete profile has been updated.'
+          : 'Your athlete profile has been created.'
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.details.length > 0) {
+        const mapped: FieldErrors = {};
+        for (const detail of err.details) {
+          if (detail.field) {
+            mapped[detail.field] = detail.message;
+          }
+        }
+        setFieldErrors(mapped);
+        setSaveError(err.details.map((d) => d.message).join(' · '));
+      } else {
+        setSaveError(err instanceof Error ? err.message : 'Unable to save profile');
+      }
+    } finally {
+      setSaving(false);
+    }
   }
 
-  if (loadError) {
-    return (
+  if (loading || !form || !sportsConfig) {
+    return loading ? (
+      <LoadingState message="Loading profile editor…" />
+    ) : (
       <ErrorState
-        title="Unable to load profile"
-        message={loadError}
-        onRetry={() => void fetchProfile()}
+        title="Unable to load profile editor"
+        message={loadError ?? 'Please try again.'}
+        onRetry={() => void loadData()}
       />
     );
   }
+
+  const activeConfig = sportsConfig.configs[form.sport];
+  const isEditing = Boolean(athleteProfile);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">My athlete profile</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {isEditing ? 'Edit athlete profile' : 'Create athlete profile'}
+          </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Keep your fictional profile up to date so coaches can discover and compare you.
+            Positions and measurable metrics update automatically based on your sport.
           </p>
         </div>
         {athleteProfile ? (
@@ -152,7 +351,7 @@ export function AthleteProfilePage() {
             to={`/athletes/${athleteProfile.id}`}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
-            Preview card
+            View public profile
           </Link>
         ) : null}
       </div>
@@ -177,8 +376,9 @@ export function AthleteProfilePage() {
       ) : null}
 
       <form
+        noValidate
         onSubmit={(e) => void handleSubmit(e)}
-        className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+        className="space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -187,13 +387,16 @@ export function AthleteProfilePage() {
             </label>
             <input
               id="profile-name"
-              required
-              minLength={2}
-              maxLength={80}
               value={form.displayName}
-              onChange={(e) => setForm((p) => ({ ...p, displayName: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              aria-invalid={Boolean(fieldErrors.displayName)}
+              aria-describedby={fieldErrors.displayName ? 'err-displayName' : undefined}
+              onChange={(e) => {
+                setForm((p) => (p ? { ...p, displayName: e.target.value } : p));
+                clearError('displayName');
+              }}
+              className={inputClass(Boolean(fieldErrors.displayName))}
             />
+            <FieldError id="err-displayName" message={fieldErrors.displayName} />
           </div>
 
           <div>
@@ -203,10 +406,10 @@ export function AthleteProfilePage() {
             <select
               id="profile-sport"
               value={form.sport}
-              onChange={(e) => setForm((p) => ({ ...p, sport: e.target.value as Sport }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              onChange={(e) => handleSportChange(e.target.value as Sport)}
+              className={inputClass(false)}
             >
-              {SPORTS.map((sport) => (
+              {sportsConfig.sports.map((sport) => (
                 <option key={sport} value={sport}>
                   {sport}
                 </option>
@@ -218,32 +421,65 @@ export function AthleteProfilePage() {
             <label htmlFor="profile-position" className="block text-sm font-medium text-slate-800">
               Position / Event
             </label>
-            <input
+            <select
               id="profile-position"
-              required
-              minLength={2}
-              maxLength={50}
-              placeholder="e.g. Point Guard, Midfielder"
               value={form.position}
-              onChange={(e) => setForm((p) => ({ ...p, position: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
-            />
+              aria-invalid={Boolean(fieldErrors.position)}
+              aria-describedby={fieldErrors.position ? 'err-position' : undefined}
+              onChange={(e) => {
+                setForm((p) => (p ? { ...p, position: e.target.value } : p));
+                clearError('position');
+              }}
+              className={inputClass(Boolean(fieldErrors.position))}
+            >
+              {activeConfig.positions.map((pos) => (
+                <option key={pos} value={pos}>
+                  {pos}
+                </option>
+              ))}
+            </select>
+            <FieldError id="err-position" message={fieldErrors.position} />
           </div>
 
           <div>
-            <label htmlFor="profile-region" className="block text-sm font-medium text-slate-800">
-              Region
+            <label htmlFor="profile-age-group" className="block text-sm font-medium text-slate-800">
+              Age group
+            </label>
+            <select
+              id="profile-age-group"
+              value={form.ageGroup}
+              onChange={(e) =>
+                setForm((p) => (p ? { ...p, ageGroup: e.target.value as AgeGroup } : p))
+              }
+              className={inputClass(false)}
+            >
+              {(sportsConfig.ageGroups.length > 0 ? sportsConfig.ageGroups : AGE_GROUPS).map(
+                (group) => (
+                  <option key={group} value={group}>
+                    {group}
+                  </option>
+                )
+              )}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="profile-location" className="block text-sm font-medium text-slate-800">
+              Location / Region
             </label>
             <input
-              id="profile-region"
-              required
-              minLength={2}
-              maxLength={60}
-              placeholder="e.g. Midwest, West"
-              value={form.region}
-              onChange={(e) => setForm((p) => ({ ...p, region: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              id="profile-location"
+              placeholder="e.g. Midwest, South, West"
+              value={form.location}
+              aria-invalid={Boolean(fieldErrors.location)}
+              aria-describedby={fieldErrors.location ? 'err-location' : undefined}
+              onChange={(e) => {
+                setForm((p) => (p ? { ...p, location: e.target.value } : p));
+                clearError('location');
+              }}
+              className={inputClass(Boolean(fieldErrors.location))}
             />
+            <FieldError id="err-location" message={fieldErrors.location} />
           </div>
         </div>
 
@@ -255,13 +491,13 @@ export function AthleteProfilePage() {
             <input
               id="profile-year"
               type="number"
-              required
-              min={2025}
-              max={2035}
               value={form.graduationYear}
+              aria-invalid={Boolean(fieldErrors.graduationYear)}
+              aria-describedby={fieldErrors.graduationYear ? 'err-graduationYear' : undefined}
               onChange={(e) => updateNumber('graduationYear', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              className={`${inputClass(Boolean(fieldErrors.graduationYear))} tabular-nums`}
             />
+            <FieldError id="err-graduationYear" message={fieldErrors.graduationYear} />
           </div>
 
           <div>
@@ -271,13 +507,13 @@ export function AthleteProfilePage() {
             <input
               id="profile-height"
               type="number"
-              required
-              min={120}
-              max={240}
               value={form.heightCm}
+              aria-invalid={Boolean(fieldErrors.heightCm)}
+              aria-describedby={fieldErrors.heightCm ? 'err-heightCm' : undefined}
               onChange={(e) => updateNumber('heightCm', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              className={`${inputClass(Boolean(fieldErrors.heightCm))} tabular-nums`}
             />
+            <FieldError id="err-heightCm" message={fieldErrors.heightCm} />
           </div>
 
           <div>
@@ -287,18 +523,74 @@ export function AthleteProfilePage() {
             <input
               id="profile-weight"
               type="number"
-              required
-              min={30}
-              max={160}
               value={form.weightKg}
+              aria-invalid={Boolean(fieldErrors.weightKg)}
+              aria-describedby={fieldErrors.weightKg ? 'err-weightKg' : undefined}
               onChange={(e) => updateNumber('weightKg', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+              className={`${inputClass(Boolean(fieldErrors.weightKg))} tabular-nums`}
             />
+            <FieldError id="err-weightKg" message={fieldErrors.weightKg} />
           </div>
         </div>
 
         <fieldset className="rounded-lg border border-slate-200 p-4">
-          <legend className="px-1 text-sm font-semibold text-slate-800">
+          <legend className="px-1 text-sm font-semibold text-slate-900">
+            {activeConfig.label} metrics
+          </legend>
+          <p className="mt-1 text-xs text-slate-500">
+            Leave blank if not yet recorded. Ranges and scoring direction are specific to{' '}
+            {activeConfig.label}.
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {activeConfig.metrics.map((metric) => {
+              const errKey = `metrics.${metric.key}`;
+              const errMsg = fieldErrors[errKey];
+              return (
+                <div key={metric.key}>
+                  <label
+                    htmlFor={`metric-${metric.key}`}
+                    className="flex flex-wrap items-center justify-between gap-1 text-sm font-medium text-slate-800"
+                  >
+                    <span>
+                      {metric.label} ({metric.unit})
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        metric.direction === 'lower'
+                          ? 'bg-sky-50 text-sky-800'
+                          : 'bg-teal-50 text-teal-800'
+                      }`}
+                    >
+                      {metric.direction === 'lower' ? 'Lower is better' : 'Higher is better'}
+                    </span>
+                  </label>
+                  <input
+                    id={`metric-${metric.key}`}
+                    type="number"
+                    step="any"
+                    value={metricInputs[metric.key] ?? ''}
+                    placeholder={`${metric.min} – ${metric.max}`}
+                    aria-invalid={Boolean(errMsg)}
+                    aria-describedby={errMsg ? `err-${errKey}` : `hint-${metric.key}`}
+                    onChange={(e) => {
+                      setMetricInputs((prev) => ({ ...prev, [metric.key]: e.target.value }));
+                      clearError(errKey);
+                    }}
+                    className={`${inputClass(Boolean(errMsg))} tabular-nums`}
+                  />
+                  <p id={`hint-${metric.key}`} className="mt-1 text-xs text-slate-500">
+                    Valid range: {metric.min}–{metric.max} {metric.unit}
+                  </p>
+                  <FieldError id={`err-${errKey}`} message={errMsg} />
+                </div>
+              );
+            })}
+          </div>
+          <FieldError id="err-metrics" message={fieldErrors.metrics} />
+        </fieldset>
+
+        <fieldset className="rounded-lg border border-slate-200 p-4">
+          <legend className="px-1 text-sm font-semibold text-slate-900">
             Performance scores (1–100)
           </legend>
           <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -318,13 +610,13 @@ export function AthleteProfilePage() {
                 <input
                   id={`score-${field}`}
                   type="number"
-                  required
-                  min={1}
-                  max={100}
                   value={form[field]}
+                  aria-invalid={Boolean(fieldErrors[field])}
+                  aria-describedby={fieldErrors[field] ? `err-${field}` : undefined}
                   onChange={(e) => updateNumber(field, e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm tabular-nums focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+                  className={`${inputClass(Boolean(fieldErrors[field]))} px-2.5 py-1.5 tabular-nums`}
                 />
+                <FieldError id={`err-${field}`} message={fieldErrors[field]} />
               </div>
             ))}
           </div>
@@ -336,14 +628,20 @@ export function AthleteProfilePage() {
           </label>
           <textarea
             id="profile-bio"
-            required
-            minLength={10}
-            maxLength={500}
             rows={4}
             value={form.bio}
-            onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+            aria-invalid={Boolean(fieldErrors.bio)}
+            aria-describedby={fieldErrors.bio ? 'err-bio' : undefined}
+            onChange={(e) => {
+              setForm((p) => (p ? { ...p, bio: e.target.value } : p));
+              clearError('bio');
+            }}
+            className={inputClass(Boolean(fieldErrors.bio))}
           />
+          <p className="mt-1 text-xs text-slate-500">
+            {form.bio.trim().length} / 500 characters (minimum 10).
+          </p>
+          <FieldError id="err-bio" message={fieldErrors.bio} />
         </div>
 
         <div>
@@ -354,18 +652,32 @@ export function AthleteProfilePage() {
             id="profile-strengths"
             placeholder="Court Vision, Acceleration, Endurance"
             value={strengthsText}
-            onChange={(e) => setStrengthsText(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+            aria-invalid={Boolean(fieldErrors.strengths)}
+            aria-describedby={fieldErrors.strengths ? 'err-strengths' : undefined}
+            onChange={(e) => {
+              setStrengthsText(e.target.value);
+              clearError('strengths');
+            }}
+            className={inputClass(Boolean(fieldErrors.strengths))}
           />
+          <FieldError id="err-strengths" message={fieldErrors.strengths} />
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-3">
+          {athleteProfile ? (
+            <Link
+              to={`/athletes/${athleteProfile.id}`}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              Cancel
+            </Link>
+          ) : null}
           <button
             type="submit"
             disabled={saving}
             className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Save profile'}
+            {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Create profile'}
           </button>
         </div>
       </form>

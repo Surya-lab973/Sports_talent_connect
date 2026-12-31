@@ -1,32 +1,18 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { LoadingState } from './components/StatusViews';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { CoachProvider } from './context/CoachContext';
 import { AthleteDetailPage } from './pages/AthleteDetailPage';
 import { AthleteProfilePage } from './pages/AthleteProfilePage';
 import { ComparePage } from './pages/ComparePage';
 import { DiscoverPage } from './pages/DiscoverPage';
+import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ShortlistPage } from './pages/ShortlistPage';
-
-function HomeRedirect() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return <LoadingState message="Checking session…" />;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <Navigate to={user.role === 'coach' ? '/discover' : '/profile'} replace />;
-}
 
 export function App() {
   return (
@@ -36,7 +22,7 @@ export function App() {
           <BrowserRouter>
             <Routes>
               <Route element={<Layout />}>
-                <Route path="/" element={<HomeRedirect />} />
+                <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
 

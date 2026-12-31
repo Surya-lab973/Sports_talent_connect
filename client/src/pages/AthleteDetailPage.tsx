@@ -6,7 +6,7 @@ import { ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { useCoach } from '../context/CoachContext';
 import { api } from '../lib/api';
-import { MAX_COMPARE_ATHLETES, type Athlete } from '../types';
+import { MAX_COMPARE_ATHLETES, type Athlete, type SportConfig } from '../types';
 
 export function AthleteDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -14,6 +14,7 @@ export function AthleteDetailPage() {
   const { shortlistIds, compareIds, mutatingId, toggleShortlist, toggleCompare } = useCoach();
 
   const [athlete, setAthlete] = useState<Athlete | null>(null);
+  const [sportConfig, setSportConfig] = useState<SportConfig | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,8 +28,12 @@ export function AthleteDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getAthleteById(id);
-      setAthlete(data.athlete);
+      const [athleteRes, sportsRes] = await Promise.all([
+        api.getAthleteById(id),
+        api.getSports().catch(() => null),
+      ]);
+      setAthlete(athleteRes.athlete);
+      setSportConfig(sportsRes?.configs[athleteRes.athlete.sport] ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load athlete profile');
     } finally {
@@ -67,10 +72,12 @@ export function AthleteDetailPage() {
   }
 
   const isCoach = user?.role === 'coach';
+  const isOwner = user?.role === 'athlete' && athlete.userId === user.id;
   const isShortlisted = shortlistIds.has(athlete.id);
   const isCompared = compareIds.has(athlete.id);
   const compareFull = compareIds.size >= MAX_COMPARE_ATHLETES;
   const busy = mutatingId === athlete.id;
+  const locationLabel = athlete.location || athlete.region;
 
   return (
     <div className="space-y-5">
@@ -85,15 +92,18 @@ export function AthleteDetailPage() {
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 {athlete.displayName}
               </h1>
               <RatingBadge rating={athlete.overallRating} />
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                {athlete.ageGroup}
+              </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
               {athlete.sport} · {athlete.position} · Class of {athlete.graduationYear} ·{' '}
-              {athlete.region}
+              {locationLabel}
             </p>
           </div>
 
@@ -128,6 +138,13 @@ export function AthleteDetailPage() {
                 {isCompared ? 'Comparing' : compareFull ? 'Compare full' : 'Compare'}
               </button>
             </div>
+          ) : isOwner ? (
+            <Link
+              to="/profile"
+              className="inline-flex items-center rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              Edit profile
+            </Link>
           ) : null}
         </div>
 
@@ -151,12 +168,43 @@ export function AthleteDetailPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Class year</dt>
-            <dd className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
-              {athlete.graduationYear}
-            </dd>
+            <dt className="text-xs text-slate-500">Age group</dt>
+            <dd className="mt-0.5 text-lg font-bold text-slate-900">{athlete.ageGroup}</dd>
           </div>
         </dl>
+
+        {sportConfig && sportConfig.metrics.length > 0 ? (
+          <div className="mt-6">
+            <h2 className="text-base font-semibold text-slate-900">
+              {athlete.sport} metrics
+            </h2>
+            <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {sportConfig.metrics.map((metric) => {
+                const value = athlete.metrics[metric.key];
+                return (
+                  <div
+                    key={metric.key}
+                    className="rounded-lg border border-slate-200 bg-white px-3.5 py-3"
+                  >
+                    <dt className="text-xs font-medium text-slate-600">{metric.label}</dt>
+                    <dd className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                      {value !== undefined ? `${value} ${metric.unit}` : '—'}
+                    </dd>
+                    <span
+                      className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        metric.direction === 'lower'
+                          ? 'bg-sky-50 text-sky-800'
+                          : 'bg-teal-50 text-teal-800'
+                      }`}
+                    >
+                      {metric.direction === 'lower' ? 'Lower is better' : 'Higher is better'}
+                    </span>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+        ) : null}
 
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div>

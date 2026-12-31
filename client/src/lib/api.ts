@@ -6,6 +6,7 @@ import type {
   AuthResponse,
   CoachListsResponse,
   MeResponse,
+  SportsConfigResponse,
   UserRole,
 } from '../types';
 
@@ -138,6 +139,24 @@ export const api = {
 
   me(tokenOverride?: string | null) {
     return request<MeResponse>('/auth/me', { method: 'GET' }, tokenOverride);
+  },
+
+  getSports() {
+    return request<SportsConfigResponse>('/sports', { method: 'GET' }, null);
+  },
+
+  createAthlete(input: AthleteProfileInput) {
+    return request<{ athlete: Athlete }>('/athletes', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateAthlete(id: string, input: AthleteProfileInput) {
+    return request<{ athlete: Athlete }>(`/athletes/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
   },
 
   getAthletes(filters: AthleteFilters) {

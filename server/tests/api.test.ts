@@ -146,6 +146,22 @@ describe('Health & Auth Validation', () => {
     assert.equal(res.json.database, 'disconnected');
   });
 
+  it('returns all 5 sport configs from /api/sports', async () => {
+    const res = await apiFetch('/api/sports');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json.sports, [
+      'Football',
+      'Cricket',
+      'Athletics',
+      'Basketball',
+      'Badminton',
+    ]);
+    assert.ok(Array.isArray(res.json.ageGroups));
+    const configs = res.json.configs as Record<string, unknown>;
+    assert.ok(configs.Athletics);
+    assert.ok(configs.Cricket);
+  });
+
   it('rejects malformed JSON bodies with 400', async () => {
     const raw = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',

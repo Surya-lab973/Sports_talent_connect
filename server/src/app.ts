@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
+import { AGE_GROUPS, SPORTS, SPORT_CONFIG } from './config/sports.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { apiRateLimiter } from './middleware/rateLimit.js';
 import { athleteRouter } from './routes/athleteRoutes.js';
@@ -45,6 +46,14 @@ export function createApp(): express.Express {
       status: ok ? 'ok' : 'degraded',
       database,
       timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/sports', (_req, res) => {
+    res.status(200).json({
+      sports: SPORTS,
+      ageGroups: AGE_GROUPS,
+      configs: SPORT_CONFIG,
     });
   });
 

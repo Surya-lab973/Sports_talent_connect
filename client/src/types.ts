@@ -2,9 +2,36 @@ export type UserRole = 'athlete' | 'coach';
 
 export const SPORTS = ['Football', 'Cricket', 'Athletics', 'Basketball', 'Badminton'] as const;
 export type Sport = (typeof SPORTS)[number];
+
+export const AGE_GROUPS = ['U16', 'U18', 'U21', 'U23', 'Senior'] as const;
+export type AgeGroup = (typeof AGE_GROUPS)[number];
+
 export type MetricDirection = 'higher' | 'lower';
 
 export const MAX_COMPARE_ATHLETES = 4;
+
+export interface SportMetricConfig {
+  key: string;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  direction: MetricDirection;
+}
+
+export interface SportConfig {
+  key: Sport;
+  label: string;
+  positions: readonly string[];
+  primaryMetricKey: string;
+  metrics: readonly SportMetricConfig[];
+}
+
+export interface SportsConfigResponse {
+  sports: readonly Sport[];
+  ageGroups: readonly AgeGroup[];
+  configs: Record<Sport, SportConfig>;
+}
 
 export interface User {
   id: string;
@@ -20,6 +47,8 @@ export interface Athlete {
   displayName: string;
   sport: Sport;
   position: string;
+  ageGroup: AgeGroup;
+  location: string;
   region: string;
   graduationYear: number;
   heightCm: number;
@@ -43,7 +72,8 @@ export interface AthleteProfileInput {
   displayName: string;
   sport: Sport;
   position: string;
-  region: string;
+  ageGroup: AgeGroup;
+  location: string;
   graduationYear: number;
   heightCm: number;
   weightKg: number;
@@ -61,8 +91,11 @@ export type AthleteSort =
   | 'rating_desc'
   | 'rating_asc'
   | 'name_asc'
+  | 'name_desc'
   | 'grad_asc'
-  | 'grad_desc';
+  | 'grad_desc'
+  | 'metric_asc'
+  | 'metric_desc';
 
 export interface AthleteFilters {
   q: string;
@@ -84,6 +117,8 @@ export interface AthleteListResponse {
   facets: {
     positions: string[];
     graduationYears: number[];
+    ageGroups?: string[];
+    locations?: string[];
   };
 }
 
