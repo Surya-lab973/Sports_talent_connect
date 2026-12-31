@@ -32,7 +32,7 @@ export function createApp(): express.Express {
   app.use(
     cors({
       origin: env.CLIENT_ORIGIN,
-      methods: ['GET', 'POST', 'PUT', 'DELETE'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     })
   );

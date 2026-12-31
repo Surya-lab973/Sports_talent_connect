@@ -14,7 +14,7 @@ function ShortlistNoteEditor({
   athlete: Athlete;
   savedNote: string;
   saving: boolean;
-  onSave: (athlete: Athlete, note: string) => Promise<boolean>;
+  onSave: (athlete: Athlete, note: string) => Promise<string | null>;
 }) {
   const [draft, setDraft] = useState(savedNote);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -34,7 +34,10 @@ function ShortlistNoteEditor({
       return;
     }
     setLocalError(null);
-    await onSave(athlete, trimmed);
+    const errorMessage = await onSave(athlete, trimmed);
+    if (errorMessage) {
+      setLocalError(errorMessage);
+    }
   }
 
   return (
@@ -60,10 +63,16 @@ function ShortlistNoteEditor({
           if (localError) setLocalError(null);
         }}
         placeholder="Add evaluation notes, next steps, or follow-up reminders…"
-        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 focus:outline-none"
+        aria-invalid={Boolean(localError)}
+        aria-describedby={localError ? `${inputId}-error` : undefined}
+        className={`mt-1.5 w-full rounded-lg border bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:outline-none ${
+          localError
+            ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
+            : 'border-slate-300 focus:border-teal-700 focus:ring-teal-700/20'
+        }`}
       />
       {localError ? (
-        <p role="alert" className="mt-1 text-xs font-medium text-red-700">
+        <p id={`${inputId}-error`} role="alert" className="mt-1 text-xs font-medium text-red-700">
           {localError}
         </p>
       ) : null}

@@ -545,6 +545,21 @@ describe('Shortlist API (Coach Only, No Duplicates, Notes)', () => {
     assert.equal(longNote.status, 400);
   });
 
+  it('allows PATCH in CORS preflight for shortlist note updates', async () => {
+    const res = await fetch(`${baseUrl}/api/shortlist/${ATHLETE_DOC_ID}`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://localhost:5173',
+        'Access-Control-Request-Method': 'PATCH',
+        'Access-Control-Request-Headers': 'authorization,content-type',
+      },
+    });
+    assert.equal(res.status, 204);
+    assert.equal(res.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+    const allowedMethods = res.headers.get('access-control-allow-methods') ?? '';
+    assert.match(allowedMethods, /\bPATCH\b/);
+  });
+
   it('adds, prevents duplicates (409), updates note, lists, and removes', async () => {
     const originalAthleteFindById = Athlete.findById;
     const originalExists = Shortlist.exists;

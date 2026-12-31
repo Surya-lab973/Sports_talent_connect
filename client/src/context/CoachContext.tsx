@@ -27,7 +27,7 @@ interface CoachContextValue {
   reload: () => Promise<void>;
   toggleShortlist: (athlete: Athlete) => Promise<void>;
   toggleCompare: (athlete: Athlete) => Promise<void>;
-  saveShortlistNote: (athlete: Athlete, note: string) => Promise<boolean>;
+  saveShortlistNote: (athlete: Athlete, note: string) => Promise<string | null>;
   clearShortlist: () => Promise<void>;
   clearCompare: () => Promise<void>;
 }
@@ -161,19 +161,19 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   );
 
   const saveShortlistNote = useCallback(
-    async (athlete: Athlete, note: string): Promise<boolean> => {
+    async (athlete: Athlete, note: string): Promise<string | null> => {
       setSavingNoteId(athlete.id);
-      setError(null);
       try {
         const res = await api.updateShortlistNote(athlete.id, note);
         setShortlistNotes((prev) => ({ ...prev, [athlete.id]: res.item.note }));
-        showNotice(`Saved note for ${athlete.displayName}.`);
-        return true;
+        showNotice(
+          res.item.note
+            ? `Saved note for ${athlete.displayName}.`
+            : `Cleared note for ${athlete.displayName}.`
+        );
+        return null;
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Could not save note';
-        setError(message);
-        showNotice(message);
-        return false;
+        return err instanceof Error ? err.message : 'Could not save note. Please try again.';
       } finally {
         setSavingNoteId(null);
       }
